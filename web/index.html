@@ -131,9 +131,9 @@
           </div>
         </div>
       </div>
-      <input id="priceMin" type="number" min="0" placeholder="最低價" onchange="doSearch()" style="width:80px;">
+      <input id="priceMin" type="number" min="0" max="1000000" step="100" placeholder="最低價" onchange="doSearch()" style="width:130px;">
       <span style="font-size:13px;color:var(--muted);align-self:center;">～</span>
-      <input id="priceMax" type="number" min="0" placeholder="最高價" onchange="doSearch()" style="width:80px;">
+      <input id="priceMax" type="number" min="0" max="1000000" step="100" placeholder="最高價" onchange="doSearch()" style="width:130px;">
       <button onclick="clearPrice()" style="padding:6px 10px;border-radius:8px;border:1px solid #d8dce3;background:#fff;color:var(--muted);font-size:12px;cursor:pointer;">清除</button>
       <label id="freeLabel" style="display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);cursor:pointer;">
         <input id="freeOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> 免費
