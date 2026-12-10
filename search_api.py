@@ -59,6 +59,33 @@ def now_ms():
     return int(time.time() * 1000)
 
 
+# 個資過濾正則（個資法：蒐集/儲存/展示他人手機、Line ID、Email、市話需當事人同意）
+PHONE_RE = re.compile(r"09\d{2}[-. ]?\d{3}[-. ]?\d{3}")          # 手機 09xx-xxx-xxx
+LANDLINE_RE = re.compile(r"0\d{1,2}[-. ]?\d{6,8}")               # 市話 0x-xxxxxxx
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+LINE_RE = re.compile(r"(?i)(line|賴)\s*(id|：|:)?\s*[:：]?\s*[A-Za-z0-9._\-@]{3,20}")
+
+def sanitize_text(s):
+    """把文字裡的個資（手機/市話/Email/Line ID）替換成 [已隱藏]，防個資法。"""
+    if not s:
+        return s
+    s = PHONE_RE.sub("[已隱藏]", s)
+    s = LANDLINE_RE.sub("[已隱藏]", s)
+    s = EMAIL_RE.sub("[已隱藏]", s)
+    s = LINE_RE.sub("[已隱藏]", s)
+    return s
+
+
+def sanitize_results(results):
+    """統一過濾所有結果的 name/location 欄位中的個資。"""
+    for r in results:
+        if "name" in r:
+            r["name"] = sanitize_text(r["name"])
+        if "location" in r:
+            r["location"] = sanitize_text(r["location"])
+    return results
+
+
 def carousell_search(keyword):
     """旋轉拍賣：走 SSH 反向 tunnel 呼叫本機住宅 IP worker。
 
@@ -259,6 +286,7 @@ class Handler(BaseHTTPRequestHandler):
                             results.extend(fut.result())
                         except Exception:
                             pass
+            results = sanitize_results(results)
             body = json.dumps({"query": q, "count": len(results), "results": results},
                               ensure_ascii=False).encode("utf-8")
             self.send_response(200)
