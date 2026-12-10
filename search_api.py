@@ -277,9 +277,9 @@ class Handler(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(parsed.query).get("q", [""])[0].strip()
             results = []
             if q:
-                # 並行爬五站，單站卡住不拖垮整體（FB 本地瞬間、外部站最慢 8s 跳過）
-                tasks = [fb_search, ptt_search, carousell_search, feebee_search, ruten_search]
-                with ThreadPoolExecutor(max_workers=5) as ex:
+                # 並行爬四站（飛比已移除），單站卡住不拖垮整體
+                tasks = [fb_search, ptt_search, carousell_search, ruten_search]
+                with ThreadPoolExecutor(max_workers=4) as ex:
                     futs = {ex.submit(fn, q): fn for fn in tasks}
                     for fut in as_completed(futs, timeout=10):
                         try:
