@@ -48,7 +48,12 @@
   main { padding: 16px 20px; }
   .item { background: var(--card); border: 1px solid #eef0f4; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
   .item:hover { border-color: var(--c3); }
-  .logo { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--muted); background: #f0f2f5; flex-shrink: 0; white-space: nowrap; }
+  .logo { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; color: #fff; flex-shrink: 0; white-space: nowrap; }
+  /* 各平台文字標籤配色（純文字底色，非商標圖形） */
+  .logo.fb { background: #5b7fbd; }
+  .logo.ptt { background: #6c7a89; }
+  .logo.ruten { background: #d4693a; }
+  .logo.carousell { background: #c05658; }
   .info { flex: 1; min-width: 0; }
   .name { font-size: 15px; font-weight: 500; line-height: 1.4; }
   .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -215,6 +220,7 @@ function renderPage() {
   const start = (currentPage - 1) * PAGE_SIZE;
   const pageItems = currentResults.slice(start, start + PAGE_SIZE);
   box.innerHTML = pageItems.map(r => {
+    const platClass = r.platform || 'fb';
     const name = (r.name || '(無標題)').replace(/</g,'&lt;');
     const priceHtml = (r.price_tag === 'FREE' || r.price === 0)
       ? '<span class="price free">免費</span>'
@@ -226,7 +232,7 @@ function renderPage() {
     const loc = locText ? `<span class="tag region">${locText}</span>` : '';
     const url = r.url || '#';
     return `<div class="item">
-      <span class="logo">${r.source||''}</span>
+      <span class="logo ${platClass}">${r.source||''}</span>
       <div class="info">
         <div class="name">${name}</div>
         <div class="meta">${cond}${loc}</div>
