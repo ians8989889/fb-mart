@@ -195,38 +195,48 @@ def parse_title(title):
     return {"condition": None, "location": None, "method": None, "name": title}
 
 
-def ptt_search(keyword, pages=8):
+def ptt_search(keyword, pages=6):
+    """PTT 五板並行抓：HardwareSale / mobilesales / nb-shopping / DC_SALE / forsale"""
     results = []
     kw = keyword.lower()
-    urls = ["https://www.ptt.cc/bbs/HardwareSale/index.html"]
-    urls += [f"https://www.ptt.cc/bbs/HardwareSale/index{i}.html" for i in range(1, pages)]
+    BOARDS = [
+        ("HardwareSale", "PTT HardwareSale"),
+        ("mobilesales", "PTT 手機買賣"),
+        ("nb-shopping", "PTT 筆電"),
+        ("DC_SALE", "PTT 相機"),
+        ("forsale", "PTT 綜合二手"),
+    ]
     seen = set()
-    for u in urls:
-        try:
-            html = ptt_fetch(u)
-        except Exception:
-            continue
-        pattern = re.compile(r'<a href="/bbs/HardwareSale/(M\.\d+\.A\.\w+)\.html">([^<]+)</a>')
-        for m in pattern.finditer(html):
-            title = m.group(2).strip()
-            if kw in title.lower():
-                url = "https://www.ptt.cc/bbs/HardwareSale/" + m.group(1) + ".html"
-                if url in seen:
-                    continue
-                seen.add(url)
-                p = parse_title(title)
-                # 從文章 ID 抽時間戳（M.<unix_epoch>.A.xxx），新→舊可排序
-                try:
-                    ts = int(m.group(1).split(".")[1]) * 1000
-                except (IndexError, ValueError):
-                    ts = now_ms()
-                results.append({
-                    "platform": "ptt", "source": "PTT HardwareSale",
-                    "name": p["name"], "condition": p["condition"],
-                    "location": p["location"], "price": None,
-                    "price_tag": "面議", "url": url,
-                    "city": extract_city(p["location"]), "crawled_at": ts,
-                })
+    for board, board_label in BOARDS:
+        urls = [f"https://www.ptt.cc/bbs/{board}/index.html"]
+        urls += [f"https://www.ptt.cc/bbs/{board}/index{i}.html" for i in range(1, pages)]
+        for u in urls:
+            try:
+                html = ptt_fetch(u)
+            except Exception:
+                continue
+            pattern = re.compile(
+                r'<a href="/bbs/' + board + r'/(M\.\d+\.A\.\w+)\.html">([^<]+)</a>')
+            for m in pattern.finditer(html):
+                title = m.group(2).strip()
+                if kw in title.lower():
+                    url = f"https://www.ptt.cc/bbs/{board}/" + m.group(1) + ".html"
+                    if url in seen:
+                        continue
+                    seen.add(url)
+                    p = parse_title(title)
+                    # 從文章 ID 抽時間戳（M.<unix_epoch>.A.xxx），新→舊可排序
+                    try:
+                        ts = int(m.group(1).split(".")[1]) * 1000
+                    except (IndexError, ValueError):
+                        ts = now_ms()
+                    results.append({
+                        "platform": "ptt", "source": board_label,
+                        "name": p["name"], "condition": p["condition"],
+                        "location": p["location"], "price": None,
+                        "price_tag": "面議", "url": url,
+                        "city": extract_city(p["location"]), "crawled_at": ts,
+                    })
     return results
 
 
