@@ -251,8 +251,10 @@ def fb_search(keyword):
         except (TypeError, ValueError):
             ts = r["id"]
         loc = r["location"]
+        # platform 依 group_id 區分：Marketplace vs 社團（前端各自上色）
+        plat = "marketplace" if r["group_id"] == "marketplace" else "facebook"
         out.append({
-            "platform": "facebook", "source": r["group_name"],
+            "platform": plat, "source": r["group_name"],
             "name": r["title"], "condition": "賣",
             "location": loc, "price": r["price"],
             "price_tag": r["price_tag"] or ("面議" if r["price"] is None else "NT$"),
