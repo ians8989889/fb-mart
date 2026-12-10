@@ -32,13 +32,7 @@
   main { padding: 16px 20px; }
   .item { background: var(--card); border: 1px solid #eef0f4; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
   .item:hover { border-color: var(--c3); }
-  .logo { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
-  .logo.fb { background: #1877f2; }
-  .logo.ptt { background: #2c3e50; }
-  .logo.ruten { background: #e8572a; }
-  .logo.shopee { background: #ee4d2d; }
-  .logo.carousell { background: #d0021b; }
-  .logo.feebee { background: #f5a623; }
+  .logo { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--muted); background: #f0f2f5; flex-shrink: 0; white-space: nowrap; }
   .info { flex: 1; min-width: 0; }
   .name { font-size: 15px; font-weight: 500; line-height: 1.4; }
   .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -205,7 +199,6 @@ function renderPage() {
   const start = (currentPage - 1) * PAGE_SIZE;
   const pageItems = currentResults.slice(start, start + PAGE_SIZE);
   box.innerHTML = pageItems.map(r => {
-    const logoClass = r.platform || 'fb';
     const name = (r.name || '(無標題)').replace(/</g,'&lt;');
     const priceHtml = (r.price_tag === 'FREE' || r.price === 0)
       ? '<span class="price free">免費</span>'
@@ -217,10 +210,10 @@ function renderPage() {
     const loc = locText ? `<span class="tag region">${locText}</span>` : '';
     const url = r.url || '#';
     return `<div class="item">
-      <div class="logo ${logoClass}">${(r.source||'').slice(0,2)}</div>
+      <span class="logo">${r.source||''}</span>
       <div class="info">
         <div class="name">${name}</div>
-        <div class="meta">${cond}${loc}${r.source||''}</div>
+        <div class="meta">${cond}${loc}</div>
       </div>
       ${priceHtml}
       <a class="goto" href="${url}" target="_blank" rel="noopener">看原文 →</a>
