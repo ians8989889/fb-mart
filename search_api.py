@@ -9,7 +9,7 @@
 import os, time
 import json, re, sqlite3, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DB = os.environ.get("FB_MART_DB", "/root/fb-mart/items.db")
 WEB_DIR = os.environ.get("FB_MART_WEB", "/root/fb-mart/web")
@@ -264,5 +264,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("搜尋 API 起在 http://localhost:8901/search?q=關鍵字")
-    HTTPServer(("0.0.0.0", 8901), Handler).serve_forever()
+    print("搜尋 API 起在 http://localhost:8901/search?q=關鍵字（多執行緒）")
+    ThreadingHTTPServer(("0.0.0.0", 8901), Handler).serve_forever()
