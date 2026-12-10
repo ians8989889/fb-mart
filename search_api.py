@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""統一搜尋 API（無 Flask 依賴，用 http.server 內建）
+搜尋時並行查 PTT（即時爬）+ FB（SQLite），回 JSON。學術研究用途。
+
+用法：.venv/bin/python search_api.py        # 起在 8901
+測試：curl "http://localhost:8901/search?q=DDR"
+"""
+import json, re, sqlite3, urllib.parse, urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+DB = "/home/aibot/fb-mart/items.db"
+PTT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/158.0"
+
+
+def carousell_search(keyword):
+    """Carousell 旋轉拍賣（純 urllib，繞過 Cloudflare）"""
+    results = []
+    try:
+        url = "https://tw.carousell.com/search/" + urllib.parse.quote(keyword)
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36",
+            "Accept-Language": "zh-TW,zh;q=0.9",
+        })
+        html = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", errors="ignore")
+        title_pat = re.compile(r'<p[^>]*--max-line:2[^>]*>([^<]+)</p>')
+        price_pat = re.compile(r'<p[^>]*title="NT\$\s?([\d,]+)"')
+        link_pat = re.compile(r'href="(/p/[^"]+)"')
+        titles = title_pat.findall(html)
+        prices = price_pat.findall(html)
+        links = link_pat.findall(html)
+        n = min(len(titles), len(prices))
+        for i in range(n):
+            name = titles[i].strip()
+            price = int(prices[i].replace(",", ""))
+            link = "https://tw.carousell.com" + links[i] if i < len(links) else None
+            results.append({
+                "platform": "carousell", "source": "旋轉拍賣",
+                "name": name, "price": price, "price_tag": "NT$",
+                "condition": "全新" if "全新" in name else "二手",
+                "location": None, "url": link,
+            })
+    except Exception:
+        pass
+    return results
+
+
+def feebee_search(keyword):
+    """Feebee 飛比價格（純 urllib，免登入，比價聚合站）"""
+    results = []
+    try:
+        url = "https://feebee.com.tw/s/" + urllib.parse.quote(keyword) + "/"
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36",
+            "Accept-Language": "zh-TW,zh;q=0.9",
+        })
+        html = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", errors="ignore")
+        name_pat = re.compile(r'<h2[^>]*data-qa-id="item-name"[^>]*>([^<]+)</h2>')
+        price_pat = re.compile(r'aria-label="NT\$\s?([\d,]+)"[^>]*data-qa-id="item-price-\d+"')
+        names = name_pat.findall(html)
+        prices = price_pat.findall(html)
+        for i in range(min(len(names), len(prices))):
+            name = names[i].strip()
+            try:
+                price = int(prices[i].replace(",", ""))
+            except ValueError:
+                price = None
+            results.append({
+                "platform": "feebee", "source": "飛比價格",
+                "name": name, "price": price, "price_tag": "NT$",
+                "condition": None, "location": None,
+                "url": "https://feebee.com.tw/s/" + urllib.parse.quote(name) + "/",
+            })
+    except Exception:
+        pass
+    return results
+
+
+def ptt_fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": PTT_UA, "Cookie": "over18=1"})
+    return urllib.request.urlopen(req, timeout=20).read().decode("utf-8", errors="ignore")
+
+
+def parse_title(title):
+    m = re.match(r"\[(賣|徵|估價)/([^\]]+)/([^\]]+)\]\s*(.+)", title)
+    if m:
+        kind, loc, method, name = m.groups()
+        return {"condition": {"賣": "賣", "徵": "徵求", "估價": "估價"}.get(kind, kind),
+                "location": loc, "method": method, "name": name.strip()}
+    return {"condition": None, "location": None, "method": None, "name": title}
+
+
+def ptt_search(keyword, pages=8):
+    results = []
+    kw = keyword.lower()
+    urls = ["https://www.ptt.cc/bbs/HardwareSale/index.html"]
+    urls += [f"https://www.ptt.cc/bbs/HardwareSale/index{i}.html" for i in range(1, pages)]
+    seen = set()
+    for u in urls:
+        try:
+            html = ptt_fetch(u)
+        except Exception:
+            continue
+        pattern = re.compile(r'<a href="/bbs/HardwareSale/(M\.\d+\.A\.\w+)\.html">([^<]+)</a>')
+        for m in pattern.finditer(html):
+            title = m.group(2).strip()
+            if kw in title.lower():
+                url = "https://www.ptt.cc/bbs/HardwareSale/" + m.group(1) + ".html"
+                if url in seen:
+                    continue
+                seen.add(url)
+                p = parse_title(title)
+                results.append({
+                    "platform": "ptt", "source": "PTT HardwareSale",
+                    "name": p["name"], "condition": p["condition"],
+                    "location": p["location"], "price": None,
+                    "price_tag": "面議", "url": url,
+                })
+    return results
+
+
+def fb_search(keyword):
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    kw = f"%{keyword}%"
+    # 只搜「有價格」的商品（discuss 型留言無價，品質差，先排除）
+    rows = conn.execute(
+        "SELECT * FROM items WHERE (title LIKE ? OR location LIKE ?) AND price IS NOT NULL AND price > 0 ORDER BY id DESC LIMIT 50",
+        (kw, kw),
+    ).fetchall()
+    conn.close()
+    out = []
+    for r in rows:
+        out.append({
+            "platform": "facebook", "source": r["group_name"],
+            "name": r["title"], "condition": "賣",
+            "location": r["location"], "price": r["price"],
+            "price_tag": r["price_tag"] or ("面議" if r["price"] is None else "NT$"),
+            "region": r["region"], "url": r["url"],
+        })
+    return out
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.end_headers()
+
+    def do_GET(self):
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/search":
+            q = urllib.parse.parse_qs(parsed.query).get("q", [""])[0].strip()
+            fb = fb_search(q) if q else []
+            ptt = ptt_search(q) if q else []
+            carou = carousell_search(q) if q else []
+            feebee = feebee_search(q) if q else []
+            results = fb + ptt + carou + feebee
+            body = json.dumps({"query": q, "count": len(results), "results": results},
+                              ensure_ascii=False).encode("utf-8")
+        else:
+            body = json.dumps({"error": "not found"}, ensure_ascii=False).encode("utf-8")
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+if __name__ == "__main__":
+    print("搜尋 API 起在 http://localhost:8901/search?q=關鍵字")
+    HTTPServer(("0.0.0.0", 8901), Handler).serve_forever()

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台灣二手好物搜尋 — 拍賣界的 Google</title>
+<style>
+  :root {
+    --c1: #ff7a59;   /* 主色 */
+    --c2: #18a999;   /* 次要 */
+    --c3: #ffb703;   /* 強調 */
+    --ink: #2c3340;
+    --bg: #f7f8fa;
+    --card: #fff;
+    --muted: #8a92a0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: "PingFang TC","Microsoft JhengHei",sans-serif; min-height: 100vh; }
+  header { padding: 26px 20px 18px; background: #fff; border-bottom: 2px solid var(--c3); }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 22px; color: var(--c1); margin-bottom: 6px; }
+  .sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .search-row { display: flex; gap: 10px; }
+  #search { flex: 1; padding: 13px 16px; border-radius: 12px; border: 2px solid var(--c3); background: #fff; color: var(--ink); font-size: 16px; }
+  #go { padding: 13px 24px; border-radius: 12px; background: var(--c1); color: #fff; border: none; font-size: 16px; font-weight: 600; cursor: pointer; }
+  #go:hover { background: #e8654a; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .result-count { margin: 16px 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  main { padding: 16px 20px; }
+  .item { background: var(--card); border: 1px solid #eef0f4; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+  .item:hover { border-color: var(--c3); }
+  .logo { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .logo.fb { background: #1877f2; }
+  .logo.ptt { background: #2c3e50; }
+  .logo.ruten { background: #e8572a; }
+  .logo.shopee { background: #ee4d2d; }
+  .logo.carousell { background: #d0021b; }
+  .logo.feebee { background: #f5a623; }
+  .info { flex: 1; min-width: 0; }
+  .name { font-size: 15px; font-weight: 500; line-height: 1.4; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 4px; }
+  .tag.condition { background: #e0f3f0; color: var(--c2); }
+  .tag.region { background: #e8f6ff; color: #0984e3; }
+  .price { font-size: 18px; font-weight: 800; color: var(--c1); white-space: nowrap; }
+  .price.free { color: #00b894; }
+  .goto { font-size: 12px; color: var(--c2); text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .loading { text-align: center; padding: 30px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🔍 台灣二手好物搜尋</h1>
+    <div class="sub">跨 FB 社團 + PTT 硬體版，一台搜遍全台二手貨</div>
+    <div class="search-row">
+      <input id="search" type="text" placeholder="輸入想找的物品，例如：腳踏車、DDR4、顯卡、家具…" onkeydown="if(event.key==='Enter')doSearch()">
+      <button id="go" onclick="doSearch()">搜尋</button>
+    </div>
+    <div class="hint">資料來源：Facebook 公開二手社團、PTT HardwareSale。僅供比價參考，交易請回原平台。 </div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="result-count" id="count"></div>
+    <div id="results"></div>
+    <div class="empty" id="empty" style="display:none">沒有找到商品，換個關鍵字試試。</div>
+  </div>
+</main>
+
+<script>
+async function doSearch() {
+  const q = document.getElementById('search').value.trim();
+  if (!q) return;
+  document.getElementById('results').innerHTML = '<div class="loading">搜尋中…</div>';
+  document.getElementById('count').textContent = '';
+  document.getElementById('empty').style.display = 'none';
+  try {
+    const resp = await fetch('http://localhost:8901/search?q=' + encodeURIComponent(q));
+    const data = await resp.json();
+    render(data);
+  } catch (e) {
+    document.getElementById('results').innerHTML = '<div class="empty">搜尋服務未連線（請確認 search_api.py 已啟動）</div>';
+  }
+}
+
+function render(data) {
+  const results = data.results || [];
+  document.getElementById('count').textContent = '找到 ' + results.length + ' 筆';
+  const box = document.getElementById('results');
+  if (results.length === 0) {
+    box.innerHTML = '';
+    document.getElementById('empty').style.display = 'block';
+    return;
+  }
+  box.innerHTML = results.map(r => {
+    const logoClass = r.platform || 'fb';
+    const name = (r.name || '(無標題)').replace(/</g,'&lt;');
+    const priceHtml = (r.price_tag === 'FREE' || r.price === 0)
+      ? '<span class="price free">免費</span>'
+      : (r.price ? '<span class="price">NT$' + Number(r.price).toLocaleString() + '</span>'
+                 : '<span class="price">面議</span>');
+    const cond = r.condition ? `<span class="tag condition">${r.condition}</span>` : '';
+    const loc = r.location ? `<span class="tag region">${r.location}</span>` : '';
+    const url = r.url || '#';
+    return `<div class="item">
+      <div class="logo ${logoClass}">${(r.source||'').slice(0,2)}</div>
+      <div class="info">
+        <div class="name">${name}</div>
+        <div class="meta">${cond}${loc}${r.source||''}</div>
+      </div>
+      ${priceHtml}
+      <a class="goto" href="${url}" target="_blank" rel="noopener">看原文 →</a>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

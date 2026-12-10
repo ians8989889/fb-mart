@@ -1,0 +1,21 @@
+# ==== 敏感檔案（絕不可上傳）====
+cookies.txt
+*.db
+*.sqlite
+*.sqlite3
+*.key
+.env
+.env.local
+.venv/
+venv/
+
+# ==== 爬蟲產生的資料快照 ====
+items.json
+posts_jump.json
+web/items.json
+
+# ==== 暫存/系統檔 ====
+__pycache__/
+*.pyc
+*.log
+.DS_Store
