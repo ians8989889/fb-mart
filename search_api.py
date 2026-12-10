@@ -112,6 +112,48 @@ def feebee_search(keyword):
     return results
 
 
+def ruten_search(keyword):
+    """露天拍賣（純 urllib，rtapi 半公開 JSON 端點，免登入）"""
+    results = []
+    try:
+        UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/158.0"}
+        # 1. 搜尋端點拿商品 Id 清單（一次 30 筆）
+        su = "https://rtapi.ruten.com.tw/api/search/v3/index.php/core/prod?q=" + urllib.parse.quote(keyword) + "&type=direct&sort=prc/ac"
+        sreq = urllib.request.Request(su, headers=UA)
+        sdata = json.load(urllib.request.urlopen(sreq, timeout=EXT_TIMEOUT))
+        ids = [r["Id"] for r in sdata.get("Rows", [])[:30]]
+        if not ids:
+            return results
+        # 2. 詳情端點批次查（一次拿多筆名稱/價格/時間）
+        du = "https://rtapi.ruten.com.tw/api/prod/v2/index.php/prod?id=" + ",".join(ids)
+        dreq = urllib.request.Request(du, headers=UA)
+        ddata = json.load(urllib.request.urlopen(dreq, timeout=EXT_TIMEOUT))
+        now = now_ms()
+        for item in ddata:
+            name = item.get("ProdName", "")
+            pr = item.get("PriceRange") or []
+            # 價格取區間上界（下界常是「1 元起標」，上界較貼近實際售價）
+            price = pr[-1] if pr and pr[-1] else None
+            prod_id = item.get("ProdId", "")
+            # 刊登時間：PostTime "2026/12/10 14:39:08" → 毫秒時間戳
+            post = item.get("PostTime") or ""
+            try:
+                ts = int(time.mktime(time.strptime(post, "%Y/%m/%d %H:%M:%S"))) * 1000
+            except (ValueError, TypeError):
+                ts = now
+            results.append({
+                "platform": "ruten", "source": "露天拍賣",
+                "name": name, "price": price, "price_tag": "NT$" if price else "面議",
+                "condition": "二手",
+                "location": None, "city": None,
+                "url": "https://www.ruten.com.tw/item/show?" + prod_id,
+                "crawled_at": ts,
+            })
+    except Exception:
+        pass
+    return results
+
+
 def ptt_fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": PTT_UA, "Cookie": "over18=1"})
     return urllib.request.urlopen(req, timeout=EXT_TIMEOUT).read().decode("utf-8", errors="ignore")
@@ -208,9 +250,9 @@ class Handler(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(parsed.query).get("q", [""])[0].strip()
             results = []
             if q:
-                # 並行爬四站，單站卡住不拖垮整體（FB 本地瞬間、外部站最慢 8s 跳過）
-                tasks = [fb_search, ptt_search, carousell_search, feebee_search]
-                with ThreadPoolExecutor(max_workers=4) as ex:
+                # 並行爬五站，單站卡住不拖垮整體（FB 本地瞬間、外部站最慢 8s 跳過）
+                tasks = [fb_search, ptt_search, carousell_search, feebee_search, ruten_search]
+                with ThreadPoolExecutor(max_workers=5) as ex:
                     futs = {ex.submit(fn, q): fn for fn in tasks}
                     for fut in as_completed(futs, timeout=10):
                         try:
