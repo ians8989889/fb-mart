@@ -165,9 +165,9 @@ def fb_search(keyword):
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
     kw = f"%{keyword}%"
-    # 只搜「有價格」的商品（discuss 型留言無價，品質差，先排除）
+    # 市場型含「未標價」貼文、討論型含「免費」貼文，都收（price 可為 NULL）
     rows = conn.execute(
-        "SELECT * FROM items WHERE (title LIKE ? OR location LIKE ?) AND price IS NOT NULL AND price > 0 ORDER BY id DESC LIMIT 50",
+        "SELECT * FROM items WHERE title LIKE ? OR location LIKE ? ORDER BY id DESC LIMIT 50",
         (kw, kw),
     ).fetchall()
     conn.close()

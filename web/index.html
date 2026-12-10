@@ -23,6 +23,7 @@
   .search-row { display: flex; gap: 10px; }
   .filter-row { display: flex; gap: 10px; margin-top: 10px; }
   .filter-row select { padding: 8px 12px; border-radius: 10px; border: 1px solid #d8dce3; background: #fff; color: var(--ink); font-size: 13px; cursor: pointer; }
+  .filter-row input[type=number] { padding: 8px 10px; border-radius: 10px; border: 1px solid #d8dce3; background: #fff; color: var(--ink); font-size: 13px; }
   #search { flex: 1; padding: 13px 16px; border-radius: 12px; border: 2px solid var(--c3); background: #fff; color: var(--ink); font-size: 16px; }
   #go { padding: 13px 24px; border-radius: 12px; background: var(--c1); color: #fff; border: none; font-size: 16px; font-weight: 600; cursor: pointer; }
   #go:hover { background: #e8654a; }
@@ -60,7 +61,7 @@
 <header>
   <div class="wrap">
     <h1>🔍 台灣二手好物搜尋</h1>
-    <div class="sub">跨 FB 社團 + PTT 硬體版 + 旋轉拍賣 + 飛比，一台搜遍全台二手貨</div>
+    <div class="sub">一站搜遍全台二手貨</div>
     <div class="search-row">
       <input id="search" type="text" placeholder="輸入想找的物品，例如：腳踏車、DDR4、顯卡、家具…" onkeydown="if(event.key==='Enter')doSearch()">
       <button id="go" onclick="doSearch()">搜尋</button>
@@ -95,6 +96,13 @@
         <option value="金門">金門</option>
         <option value="連江">連江</option>
       </select>
+      <input id="priceMin" type="number" min="0" placeholder="最低價" onchange="doSearch()" style="width:80px;">
+      <span style="font-size:13px;color:var(--muted);align-self:center;">～</span>
+      <input id="priceMax" type="number" min="0" placeholder="最高價" onchange="doSearch()" style="width:80px;">
+      <button onclick="clearPrice()" style="padding:6px 10px;border-radius:8px;border:1px solid #d8dce3;background:#fff;color:var(--muted);font-size:12px;cursor:pointer;">清除</button>
+      <label id="freeLabel" style="display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);cursor:pointer;">
+        <input id="freeOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> 免費
+      </label>
     </div>
     <div class="hint">資料來源：Facebook 公開二手社團、PTT HardwareSale、旋轉拍賣、飛比價格。僅供比價參考，交易請回原平台。 </div>
   </div>
@@ -123,11 +131,27 @@ async function doSearch() {
   try {
     const resp = await fetch('/search?q=' + encodeURIComponent(q));
     const data = await resp.json();
-    // 地區篩選 + 排序
+    // 地區篩選 + 金額篩選 + 排序
     let results = data.results || [];
     const city = document.getElementById('city').value;
     if (city) {
       results = results.filter(r => r.city === city);
+    }
+    const pMin = parseFloat(document.getElementById('priceMin').value);
+    const pMax = parseFloat(document.getElementById('priceMax').value);
+    if (!isNaN(pMin) || !isNaN(pMax)) {
+      const lo = isNaN(pMin) ? -Infinity : pMin;
+      const hi = isNaN(pMax) ? Infinity : pMax;
+      results = results.filter(r => {
+        const p = r.price;
+        // 無價（未標價/面議/免費）在設了金額區間時排除
+        if (p === null || p === undefined) return false;
+        return p >= lo && p <= hi;
+      });
+    }
+    // 免費勾選：只留免費贈送（price=0 或 price_tag=FREE）
+    if (document.getElementById('freeOnly').checked) {
+      results = results.filter(r => r.price === 0 || r.price_tag === 'FREE');
     }
     const sort = document.getElementById('sort').value;
     results = sortResults(results, sort);
@@ -137,6 +161,12 @@ async function doSearch() {
   } catch (e) {
     document.getElementById('results').innerHTML = '<div class="empty">搜尋服務未連線（請確認 search_api.py 已啟動）</div>';
   }
+}
+
+function clearPrice() {
+  document.getElementById('priceMin').value = '';
+  document.getElementById('priceMax').value = '';
+  doSearch();
 }
 
 function sortResults(results, sort) {
@@ -179,8 +209,9 @@ function renderPage() {
     const name = (r.name || '(無標題)').replace(/</g,'&lt;');
     const priceHtml = (r.price_tag === 'FREE' || r.price === 0)
       ? '<span class="price free">免費</span>'
+      : (r.price_tag === '未標價' ? '<span class="price">未標價</span>'
       : (r.price ? '<span class="price">NT$' + Number(r.price).toLocaleString() + '</span>'
-                 : '<span class="price">面議</span>');
+                 : (r.price_tag === '面議' ? '<span class="price">面議</span>' : '<span class="price">未標價</span>')));
     const cond = r.condition ? `<span class="tag condition">${r.condition}</span>` : '';
     const locText = r.city || (r.location && r.location.length <= 12 ? r.location : '');
     const loc = locText ? `<span class="tag region">${locText}</span>` : '';

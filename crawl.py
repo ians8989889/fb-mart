@@ -160,13 +160,41 @@ JS_MARKET = r"""
                 }
             }
         }
-        // 標題：排除價格/地點/賣家/UI 的短中文句（取「價格之後」的內容較準）
+        // 標題：商品名在「地點（X市, 台灣）之後、發訊息之前」，且通常含英文/數字/符號
+        // （如「Iphone17 pro max 256G 橘色」「騎記小米EF1電動輔助自行車16吋折疊」）
+        // 賣家名是「純中文 2-4 字」，不能當標題。
+        title = null;
+        // 先抓：含英數符號、非純中文的長句（商品名特徵）
         for (const ct of texts) {
             if (ct === price || ct === loc || ct === seller) continue;
             if (uiWords.includes(ct)) continue;
             if (/^(發訊息|Facebook|賣東西|購買|查看|立即)$/.test(ct)) continue;
-            if (/^[\u4e00-\u9fff]{2,40}$/.test(ct) && ct.indexOf('台灣') < 0 && ct.indexOf('成員') < 0) {
-                if (!title) title = ct;
+            if (/\.(com|tw|net|org)/.test(ct)) continue; // 網址詐騙連結
+            if (ct.length >= 4 && /[A-Za-z0-9]/.test(ct) && /[\u4e00-\u9fff]/.test(ct)) {
+                title = ct; break;
+            }
+        }
+        // 後備：純中文但較長（>=5 字，排除賣家名 2-4 字），且在價格之後
+        if (!title) {
+            for (const ct of texts) {
+                if (ct === price || ct === loc || ct === seller) continue;
+                if (uiWords.includes(ct)) continue;
+                if (/^(發訊息|Facebook|賣東西|購買|查看|立即)$/.test(ct)) continue;
+                if (/\.(com|tw|net|org)/.test(ct)) continue;
+                if (/^[\u4e00-\u9fff]{5,40}$/.test(ct) && ct.indexOf('台灣') < 0 && ct.indexOf('成員') < 0 && ct.indexOf('社團') < 0) {
+                    title = ct; break;
+                }
+            }
+        }
+        // 還是沒有就用舊邏輯（排除賣家名）
+        if (!title) {
+            for (const ct of texts) {
+                if (ct === price || ct === loc || ct === seller) continue;
+                if (uiWords.includes(ct)) continue;
+                if (/^(發訊息|Facebook|賣東西|購買|查看|立即)$/.test(ct)) continue;
+                if (/^[\u4e00-\u9fff]{2,40}$/.test(ct) && ct.indexOf('台灣') < 0 && ct.indexOf('成員') < 0) {
+                    if (!title) title = ct;
+                }
             }
         }
         const key = price + '|' + (loc||'') + '|' + (title||'');
