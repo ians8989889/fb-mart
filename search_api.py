@@ -7,11 +7,14 @@
 """
 import os
 import json, re, sqlite3, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 DB = os.environ.get("FB_MART_DB", "/root/fb-mart/items.db")
 WEB_DIR = os.environ.get("FB_MART_WEB", "/root/fb-mart/web")
 PTT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/158.0"
+# 單站 timeout（秒）：雲端機房 IP 下外部站常卡住，短超時快速跳過，不拖垮整體
+EXT_TIMEOUT = 8
 
 
 def carousell_search(keyword):
@@ -23,7 +26,7 @@ def carousell_search(keyword):
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36",
             "Accept-Language": "zh-TW,zh;q=0.9",
         })
-        html = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", errors="ignore")
+        html = urllib.request.urlopen(req, timeout=EXT_TIMEOUT).read().decode("utf-8", errors="ignore")
         title_pat = re.compile(r'<p[^>]*--max-line:2[^>]*>([^<]+)</p>')
         price_pat = re.compile(r'<p[^>]*title="NT\$\s?([\d,]+)"')
         link_pat = re.compile(r'href="(/p/[^"]+)"')
@@ -55,7 +58,7 @@ def feebee_search(keyword):
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36",
             "Accept-Language": "zh-TW,zh;q=0.9",
         })
-        html = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", errors="ignore")
+        html = urllib.request.urlopen(req, timeout=EXT_TIMEOUT).read().decode("utf-8", errors="ignore")
         name_pat = re.compile(r'<h2[^>]*data-qa-id="item-name"[^>]*>([^<]+)</h2>')
         price_pat = re.compile(r'aria-label="NT\$\s?([\d,]+)"[^>]*data-qa-id="item-price-\d+"')
         names = name_pat.findall(html)
@@ -79,7 +82,7 @@ def feebee_search(keyword):
 
 def ptt_fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": PTT_UA, "Cookie": "over18=1"})
-    return urllib.request.urlopen(req, timeout=20).read().decode("utf-8", errors="ignore")
+    return urllib.request.urlopen(req, timeout=EXT_TIMEOUT).read().decode("utf-8", errors="ignore")
 
 
 def parse_title(title):
@@ -155,11 +158,17 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/search":
             q = urllib.parse.parse_qs(parsed.query).get("q", [""])[0].strip()
-            fb = fb_search(q) if q else []
-            ptt = ptt_search(q) if q else []
-            carou = carousell_search(q) if q else []
-            feebee = feebee_search(q) if q else []
-            results = fb + ptt + carou + feebee
+            results = []
+            if q:
+                # 並行爬四站，單站卡住不拖垮整體（FB 本地瞬間、外部站最慢 8s 跳過）
+                tasks = [fb_search, ptt_search, carousell_search, feebee_search]
+                with ThreadPoolExecutor(max_workers=4) as ex:
+                    futs = {ex.submit(fn, q): fn for fn in tasks}
+                    for fut in as_completed(futs, timeout=10):
+                        try:
+                            results.extend(fut.result())
+                        except Exception:
+                            pass
             body = json.dumps({"query": q, "count": len(results), "results": results},
                               ensure_ascii=False).encode("utf-8")
             self.send_response(200)
