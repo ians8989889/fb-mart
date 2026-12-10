@@ -18,32 +18,18 @@ EXT_TIMEOUT = 8
 
 
 def carousell_search(keyword):
-    """Carousell 旋轉拍賣（純 urllib，繞過 Cloudflare）"""
+    """旋轉拍賣：走 SSH 反向 tunnel 呼叫本機住宅 IP worker。
+
+    雲端 datacenter IP 會被 Cloudflare 擋（403），本機住宅 IP 才能爬。
+    本機 worker 服務跑在 127.0.0.1:8902，透過 ssh -R tunnel 對映到雲端 127.0.0.1:8902。
+    """
     results = []
     try:
-        url = "https://tw.carousell.com/search/" + urllib.parse.quote(keyword)
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36",
-            "Accept-Language": "zh-TW,zh;q=0.9",
-        })
-        html = urllib.request.urlopen(req, timeout=EXT_TIMEOUT).read().decode("utf-8", errors="ignore")
-        title_pat = re.compile(r'<p[^>]*--max-line:2[^>]*>([^<]+)</p>')
-        price_pat = re.compile(r'<p[^>]*title="NT\$\s?([\d,]+)"')
-        link_pat = re.compile(r'href="(/p/[^"]+)"')
-        titles = title_pat.findall(html)
-        prices = price_pat.findall(html)
-        links = link_pat.findall(html)
-        n = min(len(titles), len(prices))
-        for i in range(n):
-            name = titles[i].strip()
-            price = int(prices[i].replace(",", ""))
-            link = "https://tw.carousell.com" + links[i] if i < len(links) else None
-            results.append({
-                "platform": "carousell", "source": "旋轉拍賣",
-                "name": name, "price": price, "price_tag": "NT$",
-                "condition": "全新" if "全新" in name else "二手",
-                "location": None, "url": link,
-            })
+        url = "http://127.0.0.1:8902/carousell?q=" + urllib.parse.quote(keyword)
+        req = urllib.request.Request(url)
+        resp = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", errors="ignore")
+        data = json.loads(resp)
+        results = data.get("results", [])
     except Exception:
         pass
     return results
