@@ -5,10 +5,12 @@
 用法：.venv/bin/python search_api.py        # 起在 8901
 測試：curl "http://localhost:8901/search?q=DDR"
 """
+import os
 import json, re, sqlite3, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-DB = "/home/aibot/fb-mart/items.db"
+DB = os.environ.get("FB_MART_DB", "/root/fb-mart/items.db")
+WEB_DIR = os.environ.get("FB_MART_WEB", "/root/fb-mart/web")
 PTT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/158.0"
 
 
@@ -160,15 +162,42 @@ class Handler(BaseHTTPRequestHandler):
             results = fb + ptt + carou + feebee
             body = json.dumps({"query": q, "count": len(results), "results": results},
                               ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        # 靜態檔服務：/ → index.html；其他 → 對應檔案
+        path = parsed.path
+        if path in ("/", "/index.html"):
+            fpath = os.path.join(WEB_DIR, "index.html")
+            ctype = "text/html; charset=utf-8"
         else:
+            fpath = os.path.join(WEB_DIR, path.lstrip("/"))
+            if path.endswith(".png"):
+                ctype = "image/png"
+            elif path.endswith(".css"):
+                ctype = "text/css; charset=utf-8"
+            elif path.endswith(".js"):
+                ctype = "application/javascript; charset=utf-8"
+            else:
+                ctype = "application/octet-stream"
+        try:
+            with open(fpath, "rb") as f:
+                body = f.read()
+        except (FileNotFoundError, IsADirectoryError):
             body = json.dumps({"error": "not found"}, ensure_ascii=False).encode("utf-8")
             self.send_response(404)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
             return
         self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

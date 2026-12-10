@@ -53,12 +53,12 @@
 <header>
   <div class="wrap">
     <h1>🔍 台灣二手好物搜尋</h1>
-    <div class="sub">跨 FB 社團 + PTT 硬體版，一台搜遍全台二手貨</div>
+    <div class="sub">跨 FB 社團 + PTT 硬體版 + 旋轉拍賣 + 飛比，一台搜遍全台二手貨</div>
     <div class="search-row">
       <input id="search" type="text" placeholder="輸入想找的物品，例如：腳踏車、DDR4、顯卡、家具…" onkeydown="if(event.key==='Enter')doSearch()">
       <button id="go" onclick="doSearch()">搜尋</button>
     </div>
-    <div class="hint">資料來源：Facebook 公開二手社團、PTT HardwareSale。僅供比價參考，交易請回原平台。 </div>
+    <div class="hint">資料來源：Facebook 公開二手社團、PTT HardwareSale、旋轉拍賣、飛比價格。僅供比價參考，交易請回原平台。 </div>
   </div>
 </header>
 <main>
@@ -77,7 +77,7 @@ async function doSearch() {
   document.getElementById('count').textContent = '';
   document.getElementById('empty').style.display = 'none';
   try {
-    const resp = await fetch('http://localhost:8901/search?q=' + encodeURIComponent(q));
+    const resp = await fetch('/search?q=' + encodeURIComponent(q));
     const data = await resp.json();
     render(data);
   } catch (e) {
