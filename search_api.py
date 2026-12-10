@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """統一搜尋 API（無 Flask 依賴，用 http.server 內建）
-搜尋時並行查 PTT（即時爬）+ FB（SQLite），回 JSON。學術研究用途。
+搜尋時並行查四站，回 JSON。每筆結果統一帶 city（標準化縣市）、crawled_at（時間戳），
+供前端排序/篩選。學術研究用途。
 
-用法：.venv/bin/python search_api.py        # 起在 8901
+用法：python3 search_api.py        # 起在 8901
 測試：curl "http://localhost:8901/search?q=DDR"
 """
-import os
+import os, time
 import json, re, sqlite3, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -15,6 +16,47 @@ WEB_DIR = os.environ.get("FB_MART_WEB", "/root/fb-mart/web")
 PTT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/158.0"
 # 單站 timeout（秒）：雲端機房 IP 下外部站常卡住，短超時快速跳過，不拖垮整體
 EXT_TIMEOUT = 8
+
+
+# —— 台灣縣市標準化：從自由文字抽縣市 ——
+# 長名優先匹配（「新竹縣」要在「新竹」之前、「嘉義縣」在「嘉義」之前）
+CITY_PATTERNS = [
+    ("彰化", "彰化"), ("嘉義", "嘉義"), ("屏東", "屏東"), ("雲林", "雲林"),
+    ("宜蘭", "宜蘭"), ("南投", "南投"), ("花蓮", "花蓮"), ("台東", "台東"),
+    ("苗栗", "苗栗"), ("澎湖", "澎湖"), ("金門", "金門"), ("連江", "連江"),
+    ("台北", "台北"), ("新北", "新北"), ("桃園", "桃園"), ("台中", "台中"),
+    ("台南", "台南"), ("高雄", "高雄"), ("基隆", "基隆"), ("新竹", "新竹"),
+    ("雙北", "台北"), ("全國", None), ("皆可", None),
+]
+
+CITY_ALIAS = {
+    "台北市": "台北", "臺北市": "台北", "新北市": "新北", "桃園市": "桃園",
+    "台中市": "台中", "臺中市": "台中", "台南市": "台南", "臺南市": "台南",
+    "高雄市": "高雄", "基隆市": "基隆", "新竹市": "新竹", "新竹縣": "新竹",
+    "苗栗縣": "苗栗", "彰化縣": "彰化", "南投縣": "南投", "雲林縣": "雲林",
+    "嘉義市": "嘉義", "嘉義縣": "嘉義", "屏東縣": "屏東", "宜蘭縣": "宜蘭",
+    "花蓮縣": "花蓮", "台東縣": "台東", "臺東縣": "台東", "澎湖縣": "澎湖",
+    "金門縣": "金門", "連江縣": "連江",
+}
+
+
+def extract_city(location):
+    """從任意地點文字抽標準化縣市，抽不到回 None。"""
+    if not location:
+        return None
+    loc = str(location)
+    for full, _ in CITY_ALIAS.items():
+        if full in loc:
+            return CITY_ALIAS[full]
+    # 依序匹配短名（長名已在 CITY_ALIAS 優先處理過全稱）
+    for s, city in CITY_PATTERNS:
+        if s in loc:
+            return city
+    return None
+
+
+def now_ms():
+    return int(time.time() * 1000)
 
 
 def carousell_search(keyword):
@@ -29,7 +71,10 @@ def carousell_search(keyword):
         req = urllib.request.Request(url)
         resp = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", errors="ignore")
         data = json.loads(resp)
-        results = data.get("results", [])
+        for r in data.get("results", []):
+            r["city"] = extract_city(r.get("location"))
+            r["crawled_at"] = now_ms()
+            results.append(r)
     except Exception:
         pass
     return results
@@ -58,8 +103,9 @@ def feebee_search(keyword):
             results.append({
                 "platform": "feebee", "source": "飛比價格",
                 "name": name, "price": price, "price_tag": "NT$",
-                "condition": None, "location": None,
+                "condition": None, "location": None, "city": None,
                 "url": "https://feebee.com.tw/s/" + urllib.parse.quote(name) + "/",
+                "crawled_at": now_ms(),
             })
     except Exception:
         pass
@@ -100,11 +146,17 @@ def ptt_search(keyword, pages=8):
                     continue
                 seen.add(url)
                 p = parse_title(title)
+                # 從文章 ID 抽時間戳（M.<unix_epoch>.A.xxx），新→舊可排序
+                try:
+                    ts = int(m.group(1).split(".")[1]) * 1000
+                except (IndexError, ValueError):
+                    ts = now_ms()
                 results.append({
                     "platform": "ptt", "source": "PTT HardwareSale",
                     "name": p["name"], "condition": p["condition"],
                     "location": p["location"], "price": None,
                     "price_tag": "面議", "url": url,
+                    "city": extract_city(p["location"]), "crawled_at": ts,
                 })
     return results
 
@@ -121,12 +173,22 @@ def fb_search(keyword):
     conn.close()
     out = []
     for r in rows:
+        # 時間：優先 crawled_at（絕對時間戳），否則用 id 當相對時間戳
+        ts = r["crawled_at"]
+        if ts is None or ts == "":
+            ts = r["id"]  # id 越大越新，當 fallback 排序鍵
+        try:
+            ts = int(ts)
+        except (TypeError, ValueError):
+            ts = r["id"]
+        loc = r["location"]
         out.append({
             "platform": "facebook", "source": r["group_name"],
             "name": r["title"], "condition": "賣",
-            "location": r["location"], "price": r["price"],
+            "location": loc, "price": r["price"],
             "price_tag": r["price_tag"] or ("面議" if r["price"] is None else "NT$"),
-            "region": r["region"], "url": r["url"],
+            "url": r["url"],
+            "city": extract_city(loc), "crawled_at": ts,
         })
     return out
 

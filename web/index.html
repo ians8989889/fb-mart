@@ -21,6 +21,8 @@
   h1 { font-size: 22px; color: var(--c1); margin-bottom: 6px; }
   .sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
   .search-row { display: flex; gap: 10px; }
+  .filter-row { display: flex; gap: 10px; margin-top: 10px; }
+  .filter-row select { padding: 8px 12px; border-radius: 10px; border: 1px solid #d8dce3; background: #fff; color: var(--ink); font-size: 13px; cursor: pointer; }
   #search { flex: 1; padding: 13px 16px; border-radius: 12px; border: 2px solid var(--c3); background: #fff; color: var(--ink); font-size: 16px; }
   #go { padding: 13px 24px; border-radius: 12px; background: var(--c1); color: #fff; border: none; font-size: 16px; font-weight: 600; cursor: pointer; }
   #go:hover { background: #e8654a; }
@@ -58,6 +60,37 @@
       <input id="search" type="text" placeholder="輸入想找的物品，例如：腳踏車、DDR4、顯卡、家具…" onkeydown="if(event.key==='Enter')doSearch()">
       <button id="go" onclick="doSearch()">搜尋</button>
     </div>
+    <div class="filter-row">
+      <select id="sort" onchange="doSearch()">
+        <option value="time_desc" selected>時間：新 → 舊</option>
+        <option value="time_asc">時間：舊 → 新</option>
+        <option value="price_desc">價格：高 → 低</option>
+        <option value="price_asc">價格：低 → 高</option>
+      </select>
+      <select id="city" onchange="doSearch()">
+        <option value="">地區：全部</option>
+        <option value="台北">台北</option>
+        <option value="新北">新北</option>
+        <option value="基隆">基隆</option>
+        <option value="桃園">桃園</option>
+        <option value="新竹">新竹</option>
+        <option value="苗栗">苗栗</option>
+        <option value="台中">台中</option>
+        <option value="彰化">彰化</option>
+        <option value="南投">南投</option>
+        <option value="雲林">雲林</option>
+        <option value="嘉義">嘉義</option>
+        <option value="台南">台南</option>
+        <option value="高雄">高雄</option>
+        <option value="屏東">屏東</option>
+        <option value="宜蘭">宜蘭</option>
+        <option value="花蓮">花蓮</option>
+        <option value="台東">台東</option>
+        <option value="澎湖">澎湖</option>
+        <option value="金門">金門</option>
+        <option value="連江">連江</option>
+      </select>
+    </div>
     <div class="hint">資料來源：Facebook 公開二手社團、PTT HardwareSale、旋轉拍賣、飛比價格。僅供比價參考，交易請回原平台。 </div>
   </div>
 </header>
@@ -79,14 +112,39 @@ async function doSearch() {
   try {
     const resp = await fetch('/search?q=' + encodeURIComponent(q));
     const data = await resp.json();
-    render(data);
+    // 地區篩選 + 排序
+    let results = data.results || [];
+    const city = document.getElementById('city').value;
+    if (city) {
+      results = results.filter(r => r.city === city);
+    }
+    const sort = document.getElementById('sort').value;
+    results = sortResults(results, sort);
+    data.count = results.length;
+    render(data, results);
   } catch (e) {
     document.getElementById('results').innerHTML = '<div class="empty">搜尋服務未連線（請確認 search_api.py 已啟動）</div>';
   }
 }
 
-function render(data) {
-  const results = data.results || [];
+function sortResults(results, sort) {
+  const arr = results.slice();
+  const priceVal = r => (r.price === null || r.price === undefined) ? -1 : r.price;
+  const timeVal = r => (r.crawled_at === null || r.crawled_at === undefined) ? 0 : r.crawled_at;
+  if (sort === 'price_desc') {
+    arr.sort((a, b) => priceVal(b) - priceVal(a));
+  } else if (sort === 'price_asc') {
+    arr.sort((a, b) => (priceVal(a) === -1 ? 1 : priceVal(b) === -1 ? -1 : priceVal(a) - priceVal(b)));
+  } else if (sort === 'time_asc') {
+    arr.sort((a, b) => timeVal(a) - timeVal(b));
+  } else { // time_desc 預設
+    arr.sort((a, b) => timeVal(b) - timeVal(a));
+  }
+  return arr;
+}
+
+function render(data, results) {
+  results = results || data.results || [];
   document.getElementById('count').textContent = '找到 ' + results.length + ' 筆';
   const box = document.getElementById('results');
   if (results.length === 0) {
@@ -94,6 +152,7 @@ function render(data) {
     document.getElementById('empty').style.display = 'block';
     return;
   }
+  document.getElementById('empty').style.display = 'none';
   box.innerHTML = results.map(r => {
     const logoClass = r.platform || 'fb';
     const name = (r.name || '(無標題)').replace(/</g,'&lt;');
@@ -102,7 +161,8 @@ function render(data) {
       : (r.price ? '<span class="price">NT$' + Number(r.price).toLocaleString() + '</span>'
                  : '<span class="price">面議</span>');
     const cond = r.condition ? `<span class="tag condition">${r.condition}</span>` : '';
-    const loc = r.location ? `<span class="tag region">${r.location}</span>` : '';
+    const locText = r.city || (r.location && r.location.length <= 12 ? r.location : '');
+    const loc = locText ? `<span class="tag region">${locText}</span>` : '';
     const url = r.url || '#';
     return `<div class="item">
       <div class="logo ${logoClass}">${(r.source||'').slice(0,2)}</div>
