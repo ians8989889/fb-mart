@@ -314,14 +314,28 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             fpath = os.path.join(WEB_DIR, "index.html")
             ctype = "text/html; charset=utf-8"
+        elif path in ("/tools", "/tools/"):
+            fpath = os.path.join(WEB_DIR, "tools", "index.html")
+            ctype = "text/html; charset=utf-8"
+        elif path in ("/games", "/games/"):
+            fpath = os.path.join(WEB_DIR, "games", "index.html")
+            ctype = "text/html; charset=utf-8"
         else:
             fpath = os.path.join(WEB_DIR, path.lstrip("/"))
             if path.endswith(".png"):
                 ctype = "image/png"
+            elif path.endswith(".svg"):
+                ctype = "image/svg+xml"
             elif path.endswith(".css"):
                 ctype = "text/css; charset=utf-8"
             elif path.endswith(".js"):
                 ctype = "application/javascript; charset=utf-8"
+            elif path.endswith(".xml") or path == "/sitemap.xml":
+                ctype = "application/xml; charset=utf-8"
+            elif path.endswith(".txt") or path == "/robots.txt":
+                ctype = "text/plain; charset=utf-8"
+            elif path.endswith(".ico"):
+                ctype = "image/x-icon"
             else:
                 ctype = "application/octet-stream"
         try:
