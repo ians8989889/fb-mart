@@ -49,6 +49,11 @@
   .goto { font-size: 12px; color: var(--c2); text-decoration: none; font-weight: 600; white-space: nowrap; }
   .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
   .loading { text-align: center; padding: 30px; color: var(--muted); }
+  .pager { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+  .pager button { padding: 6px 12px; border-radius: 8px; border: 1px solid #d8dce3; background: #fff; color: var(--ink); cursor: pointer; font-size: 13px; }
+  .pager button.active { background: var(--c1); color: #fff; border-color: var(--c1); font-weight: 700; }
+  .pager button:disabled { opacity: 0.4; cursor: default; }
+  .pager .info { font-size: 12px; color: var(--muted); margin: 0 4px; }
 </style>
 </head>
 <body>
@@ -98,17 +103,23 @@
   <div class="wrap">
     <div class="result-count" id="count"></div>
     <div id="results"></div>
+    <div class="pager" id="pager" style="display:none"></div>
     <div class="empty" id="empty" style="display:none">沒有找到商品，換個關鍵字試試。</div>
   </div>
 </main>
 
 <script>
+const PAGE_SIZE = 50;
+let currentResults = [];
+let currentPage = 1;
+
 async function doSearch() {
   const q = document.getElementById('search').value.trim();
   if (!q) return;
   document.getElementById('results').innerHTML = '<div class="loading">搜尋中…</div>';
   document.getElementById('count').textContent = '';
   document.getElementById('empty').style.display = 'none';
+  document.getElementById('pager').style.display = 'none';
   try {
     const resp = await fetch('/search?q=' + encodeURIComponent(q));
     const data = await resp.json();
@@ -120,8 +131,9 @@ async function doSearch() {
     }
     const sort = document.getElementById('sort').value;
     results = sortResults(results, sort);
-    data.count = results.length;
-    render(data, results);
+    currentResults = results;
+    currentPage = 1;
+    renderPage();
   } catch (e) {
     document.getElementById('results').innerHTML = '<div class="empty">搜尋服務未連線（請確認 search_api.py 已啟動）</div>';
   }
@@ -143,17 +155,26 @@ function sortResults(results, sort) {
   return arr;
 }
 
-function render(data, results) {
-  results = results || data.results || [];
-  document.getElementById('count').textContent = '找到 ' + results.length + ' 筆';
+function renderPage() {
+  const total = currentResults.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  if (currentPage < 1) currentPage = 1;
+
+  document.getElementById('count').textContent = '找到 ' + total + ' 筆';
   const box = document.getElementById('results');
-  if (results.length === 0) {
+
+  if (total === 0) {
     box.innerHTML = '';
     document.getElementById('empty').style.display = 'block';
+    document.getElementById('pager').style.display = 'none';
     return;
   }
   document.getElementById('empty').style.display = 'none';
-  box.innerHTML = results.map(r => {
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = currentResults.slice(start, start + PAGE_SIZE);
+  box.innerHTML = pageItems.map(r => {
     const logoClass = r.platform || 'fb';
     const name = (r.name || '(無標題)').replace(/</g,'&lt;');
     const priceHtml = (r.price_tag === 'FREE' || r.price === 0)
@@ -174,6 +195,44 @@ function render(data, results) {
       <a class="goto" href="${url}" target="_blank" rel="noopener">看原文 →</a>
     </div>`;
   }).join('');
+
+  renderPager(totalPages);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderPager(totalPages) {
+  const pager = document.getElementById('pager');
+  if (totalPages <= 1) {
+    pager.style.display = 'none';
+    return;
+  }
+  pager.style.display = 'flex';
+  let html = '';
+  html += `<button onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹ 上一頁</button>`;
+
+  // 頁碼：首頁、尾頁、目前頁 ±2
+  const pages = new Set([1, totalPages]);
+  for (let p = currentPage - 2; p <= currentPage + 2; p++) {
+    if (p >= 1 && p <= totalPages) pages.add(p);
+  }
+  const sorted = Array.from(pages).sort((a, b) => a - b);
+  let prev = 0;
+  for (const p of sorted) {
+    if (p - prev > 1) html += `<span class="info">…</span>`;
+    html += `<button class="${p === currentPage ? 'active' : ''}" onclick="goPage(${p})">${p}</button>`;
+    prev = p;
+  }
+
+  html += `<button onclick="goPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>下一頁 ›</button>`;
+  html += `<span class="info">共 ${totalPages} 頁</span>`;
+  pager.innerHTML = html;
+}
+
+function goPage(p) {
+  const totalPages = Math.max(1, Math.ceil(currentResults.length / PAGE_SIZE));
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderPage();
 }
 </script>
 </body>
