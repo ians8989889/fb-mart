@@ -338,6 +338,29 @@ def translate_text(text, target_lang):
     return out
 
 
+# ===== 搜尋結果快取（爆流量止血：同關鍵字短時間內直接回快取，不重爬四站）=====
+SEARCH_CACHE = {}          # key=query -> (timestamp, results)
+SEARCH_CACHE_TTL = 60      # 秒
+
+
+def get_search_cache(q):
+    """命中快取回結果，未命中回 None。"""
+    if q in SEARCH_CACHE:
+        ts, results = SEARCH_CACHE[q]
+        if time.time() - ts < SEARCH_CACHE_TTL:
+            return results
+        del SEARCH_CACHE[q]
+    return None
+
+
+def set_search_cache(q, results):
+    SEARCH_CACHE[q] = (time.time(), results)
+    # 避免字典無線膨脹：超過 500 個 key 清最舊的
+    if len(SEARCH_CACHE) > 500:
+        oldest = min(SEARCH_CACHE, key=lambda k: SEARCH_CACHE[k][0])
+        del SEARCH_CACHE[oldest]
+
+
 def _call_gemini(text, lang_name):
     """呼叫 Gemini API 翻譯單一標題。回 (成功, 譯文)。"""
     url = (f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}"
@@ -378,20 +401,26 @@ class Handler(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(parsed.query).get("q", [""])[0].strip()
             results = []
             if q:
-                # 並行爬四站（飛比已於 2026-12-11 正式關閉：合規風險＋冷門詞回傳無關商品污染結果）
-                tasks = [fb_search, ptt_search, carousell_search, ruten_search]
-                with ThreadPoolExecutor(max_workers=4) as ex:
-                    futs = {ex.submit(fn, q): fn.__name__ for fn in tasks}
-                    # 每個來源獨立 wait（各自 timeout），慢站不拖累快站、不丟掉已完成的結果
-                    import concurrent.futures as _cf
-                    for fut, name in list(futs.items()):
-                        try:
-                            results.extend(fut.result(timeout=25))
-                        except _cf.TimeoutError:
-                            pass
-                        except Exception:
-                            pass
-            results = sanitize_results(results)
+                # 先查快取：同關鍵字短時間內直接回，不重爬四站（爆流量止血）
+                cached = get_search_cache(q)
+                if cached is not None:
+                    results = cached
+                else:
+                    # 並行爬四站（飛比已於 2026-12-11 正式關閉：合規風險＋冷門詞回傳無關商品污染結果）
+                    tasks = [fb_search, ptt_search, carousell_search, ruten_search]
+                    with ThreadPoolExecutor(max_workers=4) as ex:
+                        futs = {ex.submit(fn, q): fn.__name__ for fn in tasks}
+                        # 每個來源獨立 wait（各自 timeout），慢站不拖累快站、不丟掉已完成的結果
+                        import concurrent.futures as _cf
+                        for fut, name in list(futs.items()):
+                            try:
+                                results.extend(fut.result(timeout=25))
+                            except _cf.TimeoutError:
+                                pass
+                            except Exception:
+                                pass
+                    results = sanitize_results(results)
+                    set_search_cache(q, results)
             body = json.dumps({"query": q, "count": len(results), "results": results},
                               ensure_ascii=False).encode("utf-8")
             self.send_response(200)
