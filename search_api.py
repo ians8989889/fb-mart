@@ -406,9 +406,9 @@ class Handler(BaseHTTPRequestHandler):
                 if cached is not None:
                     results = cached
                 else:
-                    # 並行爬四站（飛比已於 2026-12-11 正式關閉：合規風險＋冷門詞回傳無關商品污染結果）
-                    tasks = [fb_search, ptt_search, carousell_search, ruten_search]
-                    with ThreadPoolExecutor(max_workers=4) as ex:
+                    # 並行爬五站（飛比於 2026-12-11 恢復：使用者也要求加回）
+                    tasks = [fb_search, ptt_search, carousell_search, ruten_search, feebee_search]
+                    with ThreadPoolExecutor(max_workers=5) as ex:
                         futs = {ex.submit(fn, q): fn.__name__ for fn in tasks}
                         # 每個來源獨立 wait（各自 timeout），慢站不拖累快站、不丟掉已完成的結果
                         import concurrent.futures as _cf

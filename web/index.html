@@ -92,6 +92,7 @@
   .logo.ptt { background: #6c7a89; }
   .logo.ruten { background: #d4693a; }
   .logo.carousell { background: #c05658; }
+  .logo.feebee { background: #e88b2a; }
   .info { flex: 1; min-width: 0; }
   .name { font-size: 15px; font-weight: 500; line-height: 1.4; }
   .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -216,7 +217,7 @@
         <input id="freeOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> <span data-i18n="free">免費</span>
       </label>
     </div>
-    <div class="hint" data-i18n="hint">資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。 </div>
+    <div class="hint" data-i18n="hint">資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣、飛比價格。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。 </div>
   </div>
 </header>
 <main>
@@ -251,7 +252,7 @@ const I18N = {
     sort_price_desc: '價格：高 → 低', sort_price_asc: '價格：低 → 高',
     clear: '清除', apply: '確定', price_min: '最低價', price_max: '最高價',
     clear_price: '清除', free: '免費', no_result: '沒有找到商品，換個關鍵字試試。',
-    hint: '資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。',
+    hint: '資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣、飛比價格。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。',
     region_all: '地區：全部 ▾', region_n: '地區：{n} 縣市 ▾',
     found: '找到', items: '筆', city_btn: '地區',
     loading: '搜尋中…', service_down: '搜尋服務未連線（請確認 search_api.py 已啟動）',
@@ -267,7 +268,7 @@ const I18N = {
     sort_price_desc: 'Giá: cao → thấp', sort_price_asc: 'Giá: thấp → cao',
     clear: 'Xóa', apply: 'OK', price_min: 'Giá thấp nhất', price_max: 'Giá cao nhất',
     clear_price: 'Xóa', free: 'Miễn phí', no_result: 'Không tìm thấy, thử từ khóa khác.',
-    hint: 'Nguồn: Facebook Marketplace, nhóm Facebook, PTT, Carousell, Ruten. Trang này không liên kết chính thức với các nền tảng trên, chỉ để tham khảo giá; giao dịch vui lòng về nền tảng gốc.',
+    hint: 'Nguồn: Facebook Marketplace, nhóm Facebook, PTT, Carousell, Ruten, Feebee. Trang này không liên kết chính thức với các nền tảng trên, chỉ để tham khảo giá; giao dịch vui lòng về nền tảng gốc.',
     region_all: 'Khu vực: tất cả ▾', region_n: 'Khu vực: {n} nơi ▾',
     found: 'Tìm thấy', items: 'kết quả', city_btn: 'Khu vực',
     loading: 'Đang tìm…', service_down: 'Dịch vụ không kết nối',
@@ -283,7 +284,7 @@ const I18N = {
     sort_price_desc: 'Harga: tinggi → rendah', sort_price_asc: 'Harga: rendah → tinggi',
     clear: 'Hapus', apply: 'OK', price_min: 'Harga min', price_max: 'Harga maks',
     clear_price: 'Hapus', free: 'Gratis', no_result: 'Tidak ditemukan, coba kata lain.',
-    hint: 'Sumber: Facebook Marketplace, grup Facebook, PTT, Carousell, Ruten. Situs ini tidak berafiliasi resmi dengan platform tersebut, hanya referensi harga; transaksi kembali ke platform asal.',
+    hint: 'Sumber: Facebook Marketplace, grup Facebook, PTT, Carousell, Ruten, Feebee. Situs ini tidak berafiliasi resmi dengan platform tersebut, hanya referensi harga; transaksi kembali ke platform asal.',
     region_all: 'Area: semua ▾', region_n: 'Area: {n} tempat ▾',
     found: 'Ditemukan', items: 'hasil', city_btn: 'Area',
     loading: 'Mencari…', service_down: 'Layanan tidak terhubung',
@@ -299,7 +300,7 @@ const I18N = {
     sort_price_desc: 'ราคา: สูง → ต่ำ', sort_price_asc: 'ราคา: ต่ำ → สูง',
     clear: 'ล้าง', apply: 'ตกลง', price_min: 'ราคาต่ำสุด', price_max: 'ราคาสูงสุด',
     clear_price: 'ล้าง', free: 'ฟรี', no_result: 'ไม่พบสินค้า ลองเปลี่ยนคำค้น',
-    hint: 'แหล่งข้อมูล: Facebook Marketplace, กลุ่ม Facebook, PTT, Carousell, Ruten. เว็บนี้ไม่ได้เป็นพันธมิตรอย่างเป็นทางการกับแพลตฟอร์มดังกล่าว ใช้เพื่ออ้างอิงราคาเท่านั้น โปรดทำธุรกรรมกลับไปที่แพลตฟอร์มต้นทาง',
+    hint: 'แหล่งข้อมูล: Facebook Marketplace, กลุ่ม Facebook, PTT, Carousell, Ruten, Feebee. เว็บนี้ไม่ได้เป็นพันธมิตรอย่างเป็นทางการกับแพลตฟอร์มดังกล่าว ใช้เพื่ออ้างอิงราคาเท่านั้น โปรดทำธุรกรรมกลับไปที่แพลตฟอร์มต้นทาง',
     region_all: 'พื้นที่: ทั้งหมด ▾', region_n: 'พื้นที่: {n} แห่ง ▾',
     found: 'พบ', items: 'รายการ', city_btn: 'พื้นที่',
     loading: 'กำลังค้นหา…', service_down: 'บริการไม่เชื่อมต่อ',
