@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>紅白旗 — 小遊戲 | find2.tw</title>
+<meta name="description" content="紅白旗反應遊戲：紅旗往上、白旗往下，限時內做對動作。看你的反應有多快。">
+<link rel="canonical" href="https://find2.tw/games/flag.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; display:flex; flex-direction:column; }
+  header { padding:14px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:700px; margin:0 auto; width:100%; }
+  .nav { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:22px; color:var(--c1); margin-bottom:2px; }
+  .sub { font-size:13px; color:var(--muted); }
+  .hud { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; font-size:16px; font-weight:700; flex-wrap:wrap; gap:8px; }
+  .hud .score { color:var(--c1); font-size:20px; }
+  .hud .best { color:var(--c2); }
+  .stage { flex:1; display:flex; flex-direction:column; }
+  .flag-area { flex:1; display:flex; align-items:center; justify-content:center; }
+  .flag { font-size:140px; line-height:1; animation:pop .25s ease; }
+  .flag .dir { display:block; font-size:70px; text-align:center; }
+  .rule-hint { text-align:center; font-size:15px; color:var(--muted); padding:6px 0 14px; }
+  .rule-hint b { color:var(--ink); }
+  .btns { display:flex; gap:0; }
+  .btns button { flex:1; padding:26px 0; font-size:30px; font-weight:800; border:none; cursor:pointer; color:#fff; -webkit-tap-highlight-color:transparent; }
+  .btns button:active { filter:brightness(1.15); }
+  .btn-up { background:#d64545; } .btn-down { background:#4f46e5; }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:99; }
+  .overlay .panel { background:#fff; border-radius:16px; padding:32px; text-align:center; max-width:320px; width:90%; }
+  .overlay h2 { font-size:26px; margin-bottom:8px; }
+  .overlay .big { font-size:42px; font-weight:800; color:var(--c1); margin:12px 0; }
+  .overlay .msg { font-size:15px; color:var(--muted); margin-bottom:18px; }
+  .overlay button { padding:13px 32px; border-radius:12px; border:none; font-size:17px; font-weight:700; cursor:pointer; background:var(--c1); color:#fff; }
+  @keyframes pop { 0%{transform:scale(.4);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+  footer { text-align:center; padding:14px 0 8px; font-size:12px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+  /* 倒數進度條 */
+  .timer-bar { height:6px; background:#e5e7eb; }
+  .timer-bar .fill { height:100%; background:var(--c1); width:100%; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/">🧰 工具區</a>
+      <a href="/games/" class="active">🎮 小遊戲</a>
+    </nav>
+    <h1>🚩 紅白旗</h1>
+    <div class="sub">紅旗往上、白旗往下，限時內做對動作</div>
+  </div>
+</header>
+
+<div class="hud">
+  <div class="score" id="score">分數 0</div>
+  <div class="best" id="best">最佳 0</div>
+</div>
+<div class="timer-bar"><div class="fill" id="timerFill"></div></div>
+
+<div class="stage">
+  <div class="flag-area" id="flagArea">
+    <div class="flag" id="flag">🏳️</div>
+  </div>
+  <div class="rule-hint" id="hint">點「開始」後，看旗子按上／下</div>
+  <div class="btns">
+    <button class="btn-up" id="btnUp">▲ 上</button>
+    <button class="btn-down" id="btnDown">▼ 下</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="ovTitle">開始遊戲</h2>
+    <div class="big" id="ovScore"></div>
+    <div class="msg" id="ovMsg">紅旗＝按「上」，白旗＝按「下」。<br>看「旗子顏色」決定，動作要快！</div>
+    <button id="ovBtn">🏁 開始</button>
+  </div>
+</div>
+
+<footer>
+  反應速度遊戲：顏色記熟，左右手快速反應。<br><a href="/games/">← 回小遊戲</a>
+</footer>
+
+<script>
+const RED_FLAG = '🚩';   // 紅旗
+const WHITE_FLAG = '🏳️'; // 白旗
+let score = 0, best = 0;
+let gameRunning = false;
+let currentColor = null;   // 'red' or 'white'
+let timeLeft = 0;
+let timerId = null;
+let baseTime = 2000;       // 起始限時 2 秒
+let round = 0;
+let bestKey = 'find2_flag_best';
+
+try { best = parseInt(localStorage.getItem(bestKey)||'0')||0; } catch(e){}
+updateBest();
+
+const overlay = document.getElementById('overlay');
+const btnUp = document.getElementById('btnUp');
+const btnDown = document.getElementById('btnDown');
+const flagEl = document.getElementById('flag');
+
+function updateBest(){ document.getElementById('best').textContent = '最佳 ' + best; }
+
+function setOverlay(title, scoreTxt, msg, btnTxt) {
+  document.getElementById('ovTitle').textContent = title;
+  document.getElementById('ovScore').textContent = scoreTxt;
+  document.getElementById('ovMsg').innerHTML = msg;
+  document.getElementById('ovBtn').textContent = btnTxt;
+  overlay.style.display = 'flex';
+}
+
+function startGame() {
+  overlay.style.display = 'none';
+  score = 0; round = 0; baseTime = 2000;
+  gameRunning = true;
+  document.getElementById('score').textContent = '分數 ' + score;
+  document.getElementById('hint').textContent = '看旗子顏色：紅→上，白→下！';
+  nextRound();
+}
+
+function nextRound() {
+  round++;
+  // 顏色隨機
+  currentColor = Math.random() < 0.5 ? 'red' : 'white';
+  flagEl.textContent = currentColor === 'red' ? RED_FLAG : WHITE_FLAG;
+  // 重播彈出動畫
+  flagEl.style.animation = 'none';
+  void flagEl.offsetWidth;
+  flagEl.style.animation = 'pop .25s ease';
+  // 時間：隨難度加快
+  timeLeft = Math.max(600, baseTime - (round-1)*60);
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerId);
+  const fill = document.getElementById('timerFill');
+  const total = timeLeft;
+  const startTs = Date.now();
+  timerId = setInterval(() => {
+    const remain = total - (Date.now() - startTs);
+    fill.style.width = Math.max(0, remain/total*100) + '%';
+    fill.style.background = remain < total*0.3 ? '#ef4444' : 'var(--c1)';
+    if (remain <= 0) { gameOver(0); }
+  }, 50);
+}
+
+function answer(dir) {  // dir: 'up' or 'down'
+  if (!gameRunning) return;
+  clearInterval(timerId);
+  const wantUp = currentColor === 'red';   // 紅旗=上，白旗=下
+  const isUp = dir === 'up';
+  if (isUp === wantUp) {
+    score++;
+    document.getElementById('score').textContent = '分數 ' + score;
+    document.getElementById('hint').textContent = '對了！繼續';
+    nextRound();
+  } else {
+    gameOver(1);
+  }
+}
+
+function gameOver(reason) {
+  clearInterval(timerId);
+  gameRunning = false;
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem(bestKey, String(best)); } catch(e){}
+    updateBest();
+  }
+  const isNewBest = score >= best && score > 0;
+  let msg;
+  if (reason === 0) msg = '⏰ 時間到，反應太慢囉！';
+  else msg = '❌ 按錯方向了！紅旗是「上」、白旗是「下」。';
+  if (isNewBest) msg += '<br>🎉 新紀錄！';
+  setOverlay('遊戲結束', String(score), msg, '🔁 再玩一次');
+  document.getElementById('hint').textContent = '看旗子顏色：紅→上，白→下！';
+  document.getElementById('timerFill').style.width = '100%';
+}
+
+btnUp.addEventListener('click', () => answer('up'));
+btnDown.addEventListener('click', () => answer('down'));
+
+document.getElementById('ovBtn').addEventListener('click', startGame);
+
+// 鍵盤支援：↑ = 上，↓ = 下
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp') answer('up');
+  else if (e.key === 'ArrowDown') answer('down');
+});
+
+// 初始顯示開始畫面
+setOverlay('紅白旗', '', '紅旗＝按「上」，白旗＝按「下」。<br>看「旗子顏色」決定，動作要快！', '🏁 開始');
+document.getElementById('ovBtn').textContent = '🏁 開始';
+</script>
+</body>
+</html>
