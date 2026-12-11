@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 — 小遊戲 | find2.tw</title>
+<meta name="description" content="2048 數字方塊遊戲，滑動合併到 2048。免下載直接玩。">
+<link rel="canonical" href="https://find2.tw/games/2048.html">
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:900px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:12px; }
+  main { padding:20px; display:flex; flex-direction:column; align-items:center; }
+  .scorebar { display:flex; gap:16px; margin-bottom:14px; }
+  .scorebox { background:#eef0f4; border-radius:10px; padding:8px 18px; text-align:center; }
+  .scorebox .label { font-size:12px; color:var(--muted); }
+  .scorebox .val { font-size:22px; font-weight:800; }
+  .board { background:#bbada0; border-radius:12px; padding:10px; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:360px; height:360px; touch-action:none; }
+  .cell { background:#cdc1b4; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:800; color:#776e65; }
+  .tile-2{background:#eee4da;} .tile-4{background:#ede0c8;} .tile-8{background:#f2b179;color:#fff;}
+  .tile-16{background:#f59563;color:#fff;} .tile-32{background:#f67c5f;color:#fff;} .tile-64{background:#f65e3b;color:#fff;}
+  .tile-128{background:#edcf72;color:#fff;font-size:26px;} .tile-256{background:#edcc61;color:#fff;font-size:26px;}
+  .tile-512{background:#edc850;color:#fff;font-size:26px;} .tile-1024{background:#edc53f;color:#fff;font-size:22px;} .tile-2048{background:#edc22e;color:#fff;font-size:22px;}
+  button { margin-top:16px; padding:11px 22px; border-radius:10px; border:none; font-size:16px; font-weight:600; cursor:pointer; background:var(--c1); color:#fff; }
+  button:hover { background:#e8654a; }
+  .tip { margin-top:14px; color:var(--muted); font-size:14px; text-align:center; }
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:10; align-items:center; justify-content:center; }
+  .overlay .box { background:#fff; border-radius:16px; padding:28px; text-align:center; }
+  .overlay .box h2 { font-size:22px; margin-bottom:8px; color:var(--c1); }
+  .overlay .box p { font-size:15px; color:var(--muted); margin-bottom:16px; }
+  @media (max-width:640px) {
+    .board { width:320px; height:320px; gap:8px; padding:8px; }
+    .cell { font-size:24px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/">🧰 工具區</a>
+      <a href="/games/" class="active">🎮 小遊戲</a>
+    </nav>
+    <h1>🔢 2048</h1>
+    <div class="sub">方向鍵 / WASD 或手機滑動，相同數字碰在一起就合併。</div>
+  </div>
+</header>
+<main>
+  <div class="scorebar">
+    <div class="scorebox"><div class="label">分數</div><div class="val" id="score">0</div></div>
+    <div class="scorebox"><div class="label">最高</div><div class="val" id="best">0</div></div>
+  </div>
+  <div class="board" id="board"></div>
+  <button id="restart">重新開始</button>
+  <div class="tip">鍵盤：方向鍵 / WASD　手機：在方塊上滑動</div>
+</header>
+</main>
+<div class="overlay" id="overlay">
+  <div class="box">
+    <h2 id="otitle">You Win!</h2>
+    <p id="omsg"></p>
+    <button id="continue">繼續</button>
+  </div>
+</div>
+<script>
+const board = document.getElementById('board');
+let grid, score, best, won;
+best = parseInt(localStorage.getItem('g2048_best') || '0', 10);
+document.getElementById('best').textContent = best;
+
+function emptyGrid() {
+  return Array.from({length:4}, () => Array(4).fill(0));
+}
+function addRandom() {
+  const empty = [];
+  for (let r=0;r<4;r++) for (let c=0;c<4;c++) if (grid[r][c]===0) empty.push([r,c]);
+  if (empty.length===0) return;
+  const [r,c] = empty[Math.floor(Math.random()*empty.length)];
+  grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+}
+function reset() {
+  grid = emptyGrid();
+  score = 0;
+  won = false;
+  document.getElementById('score').textContent = '0';
+  document.getElementById('overlay').style.display = 'none';
+  addRandom(); addRandom();
+  draw();
+}
+function draw() {
+  board.innerHTML = '';
+  for (let r=0;r<4;r++) for (let c=0;c<4;c++) {
+    const v = grid[r][c];
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (v ? ' tile-'+v : '');
+    cell.textContent = v || '';
+    board.appendChild(cell);
+  }
+  document.getElementById('score').textContent = score;
+  if (score > best) {
+    best = score;
+    localStorage.setItem('g2048_best', String(best));
+    document.getElementById('best').textContent = best;
+  }
+}
+// 一行（列）向左合併
+function slideRow(row) {
+  const filtered = row.filter(v => v !== 0);
+  const out = [];
+  let idx = 0;
+  while (idx < filtered.length) {
+    if (idx+1 < filtered.length && filtered[idx] === filtered[idx+1]) {
+      out.push(filtered[idx]*2);
+      score += filtered[idx]*2;
+      idx += 2;
+    } else {
+      out.push(filtered[idx]);
+      idx++;
+    }
+  }
+  while (out.length < 4) out.push(0);
+  return out;
+}
+function move(dir) {
+  const prev = JSON.stringify(grid);
+  let rotated;
+  if (dir === 'left') {
+    grid = grid.map(slideRow);
+  } else if (dir === 'right') {
+    grid = grid.map(r => slideRow(r.slice().reverse()).reverse());
+  } else if (dir === 'up') {
+    // 轉置 → 左移 → 轉置回
+    const t = grid[0].map((_,c) => grid.map(r => r[c]));
+    const moved = t.map(slideRow);
+    grid = moved[0].map((_,c) => moved.map(r => r[c]));
+  } else if (dir === 'down') {
+    const t = grid[0].map((_,c) => grid.map(r => r[c]));
+    const moved = t.map(r => slideRow(r.slice().reverse()).reverse());
+    grid = moved[0].map((_,c) => moved.map(r => r[c]));
+  }
+  if (JSON.stringify(grid) !== prev) {
+    addRandom();
+    draw();
+    checkState();
+  }
+}
+function checkState() {
+  // 勝利（第一次到 2048）
+  const has2048 = grid.some(r => r.some(v => v === 2048));
+  if (has2048 && !won) {
+    won = true;
+    document.getElementById('otitle').textContent = '恭喜！到 2048 了！';
+    document.getElementById('omsg').textContent = '可以繼續挑戰更高分。';
+    document.getElementById('continue').style.display = 'inline-block';
+    document.getElementById('overlay').style.display = 'flex';
+    return;
+  }
+  // 無可移動
+  let movable = false;
+  for (let r=0;r<4;r++) for (let c=0;c<4;c++) {
+    if (grid[r][c]===0) movable = true;
+    if (r<3 && grid[r][c]===grid[r+1][c]) movable = true;
+    if (c<3 && grid[r][c]===grid[r][c+1]) movable = true;
+  }
+  if (!movable) {
+    document.getElementById('otitle').textContent = '遊戲結束';
+    document.getElementById('omsg').textContent = '沒有可移動的方塊了，分數 ' + score;
+    document.getElementById('continue').style.display = 'none';
+    document.getElementById('overlay').style.display = 'flex';
+  }
+}
+document.getElementById('continue').onclick = () => document.getElementById('overlay').style.display = 'none';
+document.getElementById('restart').onclick = reset;
+
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k==='arrowleft'||k==='a') move('left');
+  else if (k==='arrowright'||k==='d') move('right');
+  else if (k==='arrowup'||k==='w') move('up');
+  else if (k==='arrowdown'||k==='s') move('down');
+  else return;
+  e.preventDefault();
+});
+// 手機滑動
+let sx=0, sy=0;
+board.addEventListener('touchstart', e => { sx=e.touches[0].clientX; sy=e.touches[0].clientY; }, {passive:true});
+board.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - sx;
+  const dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+  if (Math.abs(dx) > Math.abs(dy)) move(dx>0 ? 'right':'left');
+  else move(dy>0 ? 'down':'up');
+}, {passive:true});
+
+reset();
+</script>
+</body>
+</html>
