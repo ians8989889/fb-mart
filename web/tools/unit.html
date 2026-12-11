@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>單位換算 — 工具區 | find2.tw</title>
+<meta name="description" content="免費單位換算器：長度、重量、溫度、面積、體積。純瀏覽器執行。">
+<link rel="canonical" href="https://find2.tw/tools/unit.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:700px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:30px 20px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:28px; }
+  .tabs { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .tabs button { padding:8px 16px; border-radius:10px; border:1px solid #d8dce3; background:#fff; color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; }
+  .tabs button.active { background:var(--c1); color:#fff; border-color:var(--c1); }
+  .row { display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+  .row input { flex:1; min-width:120px; padding:12px; border:1px solid #d8dce3; border-radius:10px; font-size:18px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .row select { min-width:140px; padding:10px; border:1px solid #d8dce3; border-radius:10px; font-size:15px; }
+  .eq { text-align:center; color:var(--muted); font-size:18px; margin:4px 0; }
+  .result { text-align:center; padding:18px; background:#fef7f3; border:1px solid #ffe3d6; border-radius:12px; margin:8px 0 14px; }
+  .result .val { font-size:30px; font-weight:800; color:var(--c1); font-variant-numeric:tabular-nums; word-break:break-all; }
+  .result .u { font-size:14px; color:var(--muted); margin-top:4px; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>📐 單位換算</h1>
+    <div class="sub">長度、重量、溫度、面積、體積換算</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="card">
+      <div class="tabs" id="tabs"></div>
+      <div class="row">
+        <input type="number" id="val" value="1" step="any" inputmode="decimal">
+        <select id="from"></select>
+      </div>
+      <div class="eq">=</div>
+      <div class="row">
+        <div style="flex:1;min-width:120px;"></div>
+        <select id="to"></select>
+      </div>
+      <div class="result">
+        <div class="val" id="out">—</div>
+        <div class="u" id="outu">—</div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    純瀏覽器端執行，不連網也不上傳任何資料。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+<script>
+// 各類別的單位（名稱 -> 相對基準單位的倍率，或溫度用特殊函式）
+const CATEGORIES = {
+  length: {
+    label: '長度',
+    base: '公尺 (m)',
+    units: {
+      '毫米 (mm)': 0.001, '公分 (cm)': 0.01, '公尺 (m)': 1, '公里 (km)': 1000,
+      '英吋 (in)': 0.0254, '英呎 (ft)': 0.3048, '碼 (yd)': 0.9144, '英里 (mi)': 1609.344,
+    }
+  },
+  weight: {
+    label: '重量',
+    base: '公斤 (kg)',
+    units: {
+      '公克 (g)': 0.001, '公斤 (kg)': 1, '公噸 (t)': 1000,
+      '台斤': 0.6, '兩': 0.0375,
+      '磅 (lb)': 0.45359237, '盎司 (oz)': 0.028349523125,
+    }
+  },
+  temperature: {
+    label: '溫度',
+    base: '攝氏 (°C)',
+    units: { '攝氏 (°C)': 'C', '華氏 (°F)': 'F', '凱氏 (K)': 'K' },
+    isTemp: true,
+  },
+  area: {
+    label: '面積',
+    base: '平方公尺 (m²)',
+    units: {
+      '平方公尺 (m²)': 1, '平方公分 (cm²)': 0.0001, '平方公里 (km²)': 1000000,
+      '坪': 3.305785, '公頃 (ha)': 10000, '甲': 9699.17,
+      '平方英呎 (ft²)': 0.09290304, '英畝 (acre)': 4046.8564224,
+    }
+  },
+  volume: {
+    label: '體積',
+    base: '公升 (L)',
+    units: {
+      '毫升 (mL)': 0.001, '公升 (L)': 1, '立方公尺 (m³)': 1000,
+      '加侖 (gal)': 3.785411784, '液盎司 (fl oz)': 0.0295735295625, '杯 (cup)': 0.24,
+    }
+  },
+};
+
+const CAT_ORDER = ['length','weight','temperature','area','volume'];
+let currentCat = 'length';
+
+const tabsEl = document.getElementById('tabs');
+const fromSel = document.getElementById('from');
+const toSel = document.getElementById('to');
+const valEl = document.getElementById('val');
+const outEl = document.getElementById('out');
+const outuEl = document.getElementById('outu');
+
+function fillTabs() {
+  tabsEl.innerHTML = '';
+  CAT_ORDER.forEach(c => {
+    const b = document.createElement('button');
+    b.textContent = CATEGORIES[c].label;
+    if (c === currentCat) b.classList.add('active');
+    b.addEventListener('click', () => { currentCat = c; fillTabs(); fillSelects(); convert(); });
+    tabsEl.appendChild(b);
+  });
+}
+function fillSelects() {
+  const cat = CATEGORIES[currentCat];
+  const names = Object.keys(cat.units);
+  [fromSel, toSel].forEach(sel => {
+    sel.innerHTML = '';
+    names.forEach(n => {
+      const o = document.createElement('option');
+      o.value = n; o.textContent = n;
+      sel.appendChild(o);
+    });
+  });
+  fromSel.value = names[0];
+  toSel.value = names[1];
+}
+function convert() {
+  const v = parseFloat(valEl.value);
+  if (isNaN(v)) { outEl.textContent = '—'; outuEl.textContent = ''; return; }
+  const cat = CATEGORIES[currentCat];
+  const from = fromSel.value, to = toSel.value;
+  let out;
+  if (cat.isTemp) {
+    // 溫度：先轉攝氏，再轉目標
+    const F = cat.units[from], T = cat.units[to];
+    let c;
+    if (F === 'C') c = v;
+    else if (F === 'F') c = (v - 32) * 5/9;
+    else if (F === 'K') c = v - 273.15;
+    if (T === 'C') out = c;
+    else if (T === 'F') out = c * 9/5 + 32;
+    else if (T === 'K') out = c + 273.15;
+  } else {
+    const base = v * cat.units[from];
+    out = base / cat.units[to];
+  }
+  outEl.textContent = out.toLocaleString('en-US', {maximumFractionDigits: 6});
+  outuEl.textContent = to;
+}
+valEl.addEventListener('input', convert);
+fromSel.addEventListener('change', convert);
+toSel.addEventListener('change', convert);
+fillTabs();
+fillSelects();
+convert();
+</script>
+</body>
+</html>

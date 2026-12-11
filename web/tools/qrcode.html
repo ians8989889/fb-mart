@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Code 產生器 — 工具區 | find2.tw</title>
+<meta name="description" content="免費 QR Code 產生器，輸入網址或文字即可產生 QR 碼，可下載圖片。純瀏覽器執行。">
+<link rel="canonical" href="https://find2.tw/tools/qrcode.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:700px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:30px 20px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:28px; }
+  textarea { width:100%; padding:12px; border:1px solid #d8dce3; border-radius:10px; font-size:15px; min-height:90px; resize:vertical; margin-bottom:14px; }
+  .row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  .row label { font-size:14px; color:var(--muted); }
+  .row input[type=number] { width:70px; padding:8px; border:1px solid #d8dce3; border-radius:8px; text-align:center; }
+  .qrcode-box { text-align:center; padding:20px; background:#fafafa; border:1px dashed #d8dce3; border-radius:12px; min-height:180px; display:flex; justify-content:center; align-items:center; }
+  .qrcode-box img, .qrcode-box canvas { image-rendering:pixelated; }
+  .btn { padding:12px 28px; border-radius:12px; border:none; font-size:16px; font-weight:700; cursor:pointer; background:var(--c1); color:#fff; margin:0 6px; }
+  .btn:hover { opacity:.88; }
+  .btn-ghost { background:#e5e7eb; color:var(--ink); }
+  .actions { text-align:center; margin-top:16px; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>📱 QR Code 產生器</h1>
+    <div class="sub">輸入網址或文字，產生 QR 碼，可下載圖片</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="card">
+      <textarea id="text" placeholder="輸入網址、文字、WiFi 帳密…">https://find2.tw</textarea>
+      <div class="row">
+        <label>尺寸</label>
+        <input type="number" id="size" value="256" min="100" max="1000" step="16">
+        <label>px</label>
+        <label style="margin-left:14px;">容錯</label>
+        <select id="ec" style="padding:8px;border:1px solid #d8dce3;border-radius:8px;">
+          <option value="L">L（7%）</option>
+          <option value="M" selected>M（15%）</option>
+          <option value="Q">Q（25%）</option>
+          <option value="H">H（30%）</option>
+        </select>
+      </div>
+      <div class="qrcode-box" id="qrcode"></div>
+      <div class="actions">
+        <button class="btn" id="gen">產生</button>
+        <button class="btn btn-ghost" id="download" style="display:none;">⬇ 下載圖片</button>
+      </div>
+    </div>
+  </div>
+  <footer>
+    純瀏覽器端執行，內容不上傳、不離開你的電腦。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+<script>
+let qr = null;
+function generate() {
+  const text = document.getElementById('text').value.trim();
+  const size = parseInt(document.getElementById('size').value) || 256;
+  const ec = document.getElementById('ec').value;
+  const box = document.getElementById('qrcode');
+  box.innerHTML = '';
+  if (!text) { box.textContent = '請輸入網址或文字'; document.getElementById('download').style.display='none'; return; }
+  try {
+    qr = new QRCode(box, {
+      text: text,
+      width: size,
+      height: size,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel[ec],
+    });
+    document.getElementById('download').style.display = 'inline-block';
+  } catch(e) {
+    box.textContent = '產生失敗：文字可能太長';
+  }
+}
+document.getElementById('gen').addEventListener('click', generate);
+document.getElementById('size').addEventListener('change', generate);
+document.getElementById('ec').addEventListener('change', generate);
+document.getElementById('download').addEventListener('click', () => {
+  const canvas = document.querySelector('#qrcode canvas') || document.querySelector('#qrcode img');
+  if (!canvas) return;
+  const a = document.createElement('a');
+  if (canvas.tagName === 'CANVAS') {
+    a.href = canvas.toDataURL('image/png');
+  } else {
+    a.href = canvas.src;
+  }
+  a.download = 'qrcode.png';
+  a.click();
+});
+generate();  // 初始產生
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>字數統計 — 工具區 | find2.tw</title>
+<meta name="description" content="免費字數統計器：中英文字數、字元數、行數、段落數。純瀏覽器執行。">
+<link rel="canonical" href="https://find2.tw/tools/wordcount.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:700px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:30px 20px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:28px; }
+  textarea { width:100%; padding:14px; border:1px solid #d8dce3; border-radius:10px; font-size:16px; min-height:180px; resize:vertical; margin-bottom:16px; line-height:1.7; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; }
+  .stat { background:#f8f9fb; border:1px solid #eef0f4; border-radius:10px; padding:14px; text-align:center; }
+  .stat .num { font-size:28px; font-weight:800; color:var(--c1); font-variant-numeric:tabular-nums; }
+  .stat .lbl { font-size:13px; color:var(--muted); margin-top:4px; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>🔢 字數統計</h1>
+    <div class="sub">統計中英文字數、字元數、行數、段落數</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="card">
+      <textarea id="text" placeholder="在這裡貼上或輸入文字…"></textarea>
+      <div class="stats">
+        <div class="stat"><div class="num" id="chars">0</div><div class="lbl">字元數（含空白）</div></div>
+        <div class="stat"><div class="num" id="charsNoSpace">0</div><div class="lbl">字元數（不含空白）</div></div>
+        <div class="stat"><div class="num" id="cjk">0</div><div class="lbl">中文字</div></div>
+        <div class="stat"><div class="num" id="words">0</div><div class="lbl">英文單字</div></div>
+        <div class="stat"><div class="num" id="lines">0</div><div class="lbl">行數</div></div>
+        <div class="stat"><div class="num" id="paras">0</div><div class="lbl">段落數</div></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    純瀏覽器端執行，文字不上傳、不離開你的電腦。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+<script>
+const ta = document.getElementById('text');
+function count() {
+  const s = ta.value;
+  document.getElementById('chars').textContent = s.length;
+  document.getElementById('charsNoSpace').textContent = s.replace(/\s/g,'').length;
+  document.getElementById('cjk').textContent = (s.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
+  document.getElementById('words').textContent = (s.match(/[A-Za-z0-9']+/g) || []).length;
+  document.getElementById('lines').textContent = s ? s.split('\n').length : 0;
+  document.getElementById('paras').textContent = s ? s.split(/\n\s*\n/).filter(p=>p.trim()).length : 0;
+}
+ta.addEventListener('input', count);
+count();
+</script>
+</body>
+</html>
