@@ -195,9 +195,8 @@ def parse_title(title):
     return {"condition": None, "location": None, "method": None, "name": title}
 
 
-def ptt_search(keyword, pages=6):
+def ptt_search(keyword, pages=4):
     """PTT 五板並行抓：HardwareSale / mobilesales / nb-shopping / DC_SALE / forsale"""
-    results = []
     kw = keyword.lower()
     BOARDS = [
         ("HardwareSale", "PTT HardwareSale"),
@@ -207,16 +206,19 @@ def ptt_search(keyword, pages=6):
         ("forsale", "PTT 綜合二手"),
     ]
     seen = set()
-    for board, board_label in BOARDS:
+    results = []
+
+    def crawl_board(board, board_label):
+        out = []
         urls = [f"https://www.ptt.cc/bbs/{board}/index.html"]
         urls += [f"https://www.ptt.cc/bbs/{board}/index{i}.html" for i in range(1, pages)]
+        pattern = re.compile(
+            r'<a href="/bbs/' + board + r'/(M\.\d+\.A\.\w+)\.html">([^<]+)</a>')
         for u in urls:
             try:
                 html = ptt_fetch(u)
             except Exception:
                 continue
-            pattern = re.compile(
-                r'<a href="/bbs/' + board + r'/(M\.\d+\.A\.\w+)\.html">([^<]+)</a>')
             for m in pattern.finditer(html):
                 title = m.group(2).strip()
                 if kw in title.lower():
@@ -225,18 +227,26 @@ def ptt_search(keyword, pages=6):
                         continue
                     seen.add(url)
                     p = parse_title(title)
-                    # 從文章 ID 抽時間戳（M.<unix_epoch>.A.xxx），新→舊可排序
                     try:
                         ts = int(m.group(1).split(".")[1]) * 1000
                     except (IndexError, ValueError):
                         ts = now_ms()
-                    results.append({
+                    out.append({
                         "platform": "ptt", "source": board_label,
                         "name": p["name"], "condition": p["condition"],
                         "location": p["location"], "price": None,
                         "price_tag": "面議", "url": url,
                         "city": extract_city(p["location"]), "crawled_at": ts,
                     })
+        return out
+
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        futs = [ex.submit(crawl_board, b, l) for b, l in BOARDS]
+        for fut in as_completed(futs, timeout=20):
+            try:
+                results.extend(fut.result())
+            except Exception:
+                pass
     return results
 
 

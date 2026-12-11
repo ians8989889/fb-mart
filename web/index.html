@@ -96,6 +96,65 @@
   .pager button.active { background: var(--c1); color: #fff; border-color: var(--c1); font-weight: 700; }
   .pager button:disabled { opacity: 0.4; cursor: default; }
   .pager .info { font-size: 12px; color: var(--muted); margin: 0 4px; }
+
+  /* ===== 響應式（手機直向）===== */
+  @media (max-width: 640px) {
+    /* 手機直向：把 75% 放大的巨字降回手機合適大小（要一樣用 !important 覆寫） */
+    h1 { font-size: 24px !important; }
+    .sub { font-size: 15px !important; }
+    #search { font-size: 17px !important; }
+    #go { font-size: 17px !important; }
+    .filter-row select, .filter-row input { font-size: 14px !important; }
+    .hint { font-size: 13px !important; }
+    .result-count { font-size: 15px !important; }
+    .logo { font-size: 12px !important; }
+    .name { font-size: 16px !important; }
+    .meta { font-size: 13px !important; }
+    .tag { font-size: 12px !important; }
+    .price { font-size: 18px !important; }
+    .goto { font-size: 13px !important; }
+    .pager button { font-size: 14px !important; }
+    .pager .info { font-size: 13px !important; }
+
+    header { padding: 16px 12px 14px; }
+    main { padding: 12px 12px; }
+    .wrap { max-width: 100%; }
+    .nav { gap: 6px; margin-bottom: 14px; }
+    .nav a { font-size: 13px; padding: 5px 11px; }
+
+    /* 搜尋列：手機直向讓輸入框＋按鈕並排，按鈕不換行 */
+    .search-row { gap: 8px; }
+    #search { padding: 11px 12px; }
+    #go { padding: 11px 16px; white-space: nowrap; }
+
+    /* 篩選列：換行、可捲動，避免擠破 */
+    .filter-row { flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .filter-row select { flex: 1 1 auto; min-width: 120px; padding: 7px 10px; }
+    .filter-row input[type=number] { width: 88px !important; padding: 7px 8px; }
+    #cityBtn { padding: 7px 10px; }
+
+    /* 地區面板：貼左對齊、別超出螢幕 */
+    .city-panel { width: 260px; position: fixed; left: 12px; right: 12px; top: auto; }
+    .city-grid { grid-template-columns: repeat(4, 1fr); }
+
+    /* 商品卡片：直向改上下列（logo/資訊/價格堆疊） */
+    .item { flex-wrap: wrap; gap: 8px; padding: 12px; align-items: flex-start; }
+    .logo { order: 0; }
+    .info { flex: 1 1 100%; order: 2; }
+    .price { order: 3; font-size: 18px !important; }
+    .goto { order: 4; }
+  }
+
+  /* ===== 響應式（手機橫向，較寬）===== */
+  @media (min-width: 641px) and (max-width: 900px) {
+    h1 { font-size: 30px !important; }
+    .sub { font-size: 18px !important; }
+    #search { font-size: 22px !important; }
+    #go { font-size: 22px !important; }
+    .price { font-size: 24px !important; }
+    .name { font-size: 20px !important; }
+    .filter-row { flex-wrap: wrap; }
+  }
 </style>
 </head>
 <body>
@@ -237,7 +296,18 @@ function renderPage() {
   if (currentPage > totalPages) currentPage = totalPages;
   if (currentPage < 1) currentPage = 1;
 
-  document.getElementById('count').textContent = '找到 ' + total + ' 筆';
+  // 統計各來源筆數（用 source 欄位），顯示「找到 N 筆（來源A x、來源B y）」
+  const srcCount = {};
+  currentResults.forEach(r => {
+    const s = r.source || '其他';
+    srcCount[s] = (srcCount[s] || 0) + 1;
+  });
+  const srcSummary = Object.entries(srcCount)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${k} ${v}`)
+    .join('、');
+  document.getElementById('count').textContent =
+    '找到 ' + total + ' 筆' + (srcSummary ? '（' + srcSummary + '）' : '');
   const box = document.getElementById('results');
 
   if (total === 0) {
