@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日期倒數 — 工具區 | find2.tw</title>
+<meta name="description" content="免費日期倒數工具，設定標題與到期日，自動顯示距離到期還有幾天幾小時。純瀏覽器執行。">
+<link rel="canonical" href="https://find2.tw/tools/countdown.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:700px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:24px 20px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:24px; }
+  .form { margin-bottom:20px; }
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  .field input { width:100%; padding:11px 12px; border:1px solid #d8dce3; border-radius:10px; font-size:15px; font-family:inherit; }
+  .field input:focus { outline:none; border-color:var(--c1); }
+  .btnrow { display:flex; gap:10px; }
+  .btn { flex:1; padding:12px; border-radius:12px; border:none; font-size:16px; font-weight:700; cursor:pointer; }
+  .btn-primary { background:var(--c1); color:#fff; }
+  .btn-primary:hover { opacity:.88; }
+  .btn-ghost { background:#e5e7eb; color:var(--ink); }
+  .btn-ghost:hover { background:#d1d5db; }
+  .display-area { text-align:center; padding-top:10px; }
+  .cd-title { font-size:20px; font-weight:700; color:var(--ink); margin-bottom:6px; }
+  .cd-target { font-size:14px; color:var(--muted); margin-bottom:16px; }
+  .cd-main { font-size:40px; font-weight:800; color:var(--c1); line-height:1.3; }
+  .cd-units { display:flex; gap:14px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
+  .cd-unit { text-align:center; min-width:64px; }
+  .cd-unit .num { font-size:36px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--ink); }
+  .cd-unit .lbl { font-size:12px; color:var(--muted); margin-top:2px; }
+  .cd-over { font-size:22px; font-weight:700; color:#059669; }
+  .hidden { display:none !important; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+  @media (max-width:640px) { .cd-main { font-size:32px; } .cd-unit .num { font-size:28px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>📅 日期倒數</h1>
+    <div class="sub">設定標題與到期日，自動計算距離那天還有多久</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="card">
+      <div class="form">
+        <div class="field">
+          <label>標題（這是倒數什麼？）</label>
+          <input type="text" id="titleInput" placeholder="例如：交期末報告、小密生日、合約到期">
+        </div>
+        <div class="field">
+          <label>到期日</label>
+          <input type="date" id="dateInput">
+        </div>
+        <div class="field">
+          <label>到期時間（可選，預設 23:59）</label>
+          <input type="time" id="timeInput" value="23:59">
+        </div>
+        <div class="btnrow">
+          <button class="btn btn-primary" id="btnStart">▶ 開始倒數</button>
+          <button class="btn btn-ghost" id="btnClear">↺ 清除</button>
+        </div>
+      </div>
+
+      <div class="display-area hidden" id="displayArea">
+        <div class="cd-title" id="cdTitle"></div>
+        <div class="cd-target" id="cdTarget"></div>
+        <div class="cd-main hidden" id="cdOver">已到期 🎉</div>
+        <div class="cd-main" id="cdMain"></div>
+        <div class="cd-units" id="cdUnits"></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    純瀏覽器端執行，倒數設定存在你的裝置，不上傳。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+
+<script>
+const STORAGE_KEY = 'find2_countdown';
+let targetDate = null;
+let title = '';
+let timer = null;
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (s && s.target) {
+      targetDate = new Date(s.target);
+      title = s.title || '';
+      document.getElementById('titleInput').value = title;
+      document.getElementById('dateInput').value = s.dateStr || '';
+      document.getElementById('timeInput').value = s.timeStr || '23:59';
+      startCountdown();
+    }
+  } catch(e) {}
+}
+
+function startCountdown() {
+  if (!targetDate) return;
+  document.getElementById('displayArea').classList.remove('hidden');
+  document.getElementById('cdTitle').textContent = title || '倒數';
+  document.getElementById('cdTarget').textContent =
+    '到期日：' + targetDate.toLocaleString('zh-TW', {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  if (timer) clearInterval(timer);
+  tick();
+  timer = setInterval(tick, 1000);
+}
+
+function tick() {
+  const now = new Date();
+  const diff = targetDate.getTime() - now.getTime();
+  const cdMain = document.getElementById('cdMain');
+  const cdOver = document.getElementById('cdOver');
+  const cdUnits = document.getElementById('cdUnits');
+
+  if (diff <= 0) {
+    cdMain.classList.add('hidden');
+    cdOver.classList.remove('hidden');
+    cdUnits.innerHTML = '';
+    return;
+  }
+  cdMain.classList.remove('hidden');
+  cdOver.classList.add('hidden');
+
+  const totalSec = Math.floor(diff/1000);
+  const days = Math.floor(totalSec/86400);
+  const hours = Math.floor((totalSec%86400)/3600);
+  const mins = Math.floor((totalSec%3600)/60);
+  const secs = totalSec%60;
+
+  cdMain.textContent = `還有 ${days} 天 ${hours} 小時`;
+  cdUnits.innerHTML = `
+    <div class="cd-unit"><div class="num">${days}</div><div class="lbl">天</div></div>
+    <div class="cd-unit"><div class="num">${hours}</div><div class="lbl">時</div></div>
+    <div class="cd-unit"><div class="num">${mins}</div><div class="lbl">分</div></div>
+    <div class="cd-unit"><div class="num">${secs}</div><div class="lbl">秒</div></div>`;
+}
+
+document.getElementById('btnStart').addEventListener('click', () => {
+  title = document.getElementById('titleInput').value.trim() || '倒數';
+  const dateStr = document.getElementById('dateInput').value;
+  const timeStr = document.getElementById('timeInput').value || '23:59';
+  if (!dateStr) { alert('請選擇到期日'); return; }
+  targetDate = new Date(dateStr + 'T' + timeStr + ':00');
+  if (isNaN(targetDate.getTime())) { alert('日期或時間格式錯誤'); return; }
+  // 存 localStorage
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    title, target: targetDate.toISOString(), dateStr, timeStr
+  }));
+  startCountdown();
+});
+
+document.getElementById('btnClear').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  targetDate = null; title = '';
+  if (timer) clearInterval(timer);
+  document.getElementById('titleInput').value = '';
+  document.getElementById('dateInput').value = '';
+  document.getElementById('timeInput').value = '23:59';
+  document.getElementById('displayArea').classList.add('hidden');
+});
+
+load();
+</script>
+</body>
+</html>
