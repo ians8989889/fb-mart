@@ -196,7 +196,7 @@ def parse_title(title):
 
 
 def ptt_search(keyword, pages=4):
-    """PTT 五板並行抓：HardwareSale / mobilesales / nb-shopping / DC_SALE / forsale"""
+    """PTT 七板並行抓：HardwareSale / mobilesales / nb-shopping / DC_SALE / forsale / CarShop / Bikershop"""
     kw = keyword.lower()
     BOARDS = [
         ("HardwareSale", "PTT HardwareSale"),
@@ -204,6 +204,8 @@ def ptt_search(keyword, pages=4):
         ("nb-shopping", "PTT 筆電"),
         ("DC_SALE", "PTT 相機"),
         ("forsale", "PTT 綜合二手"),
+        ("CarShop", "PTT 汽車買賣"),
+        ("BikerShop", "PTT 機車買賣"),
     ]
     seen = set()
     results = []
