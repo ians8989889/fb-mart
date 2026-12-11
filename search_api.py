@@ -332,7 +332,9 @@ class Handler(BaseHTTPRequestHandler):
             ctype = "text/html; charset=utf-8"
         else:
             fpath = os.path.join(WEB_DIR, path.lstrip("/"))
-            if path.endswith(".png"):
+            if path.endswith(".html"):
+                ctype = "text/html; charset=utf-8"
+            elif path.endswith(".png"):
                 ctype = "image/png"
             elif path.endswith(".svg"):
                 ctype = "image/svg+xml"
