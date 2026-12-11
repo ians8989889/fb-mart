@@ -58,6 +58,10 @@
   .nav a { padding: 6px 14px; border-radius: 20px; background: #f0f2f5; color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 600; }
   .nav a.active { background: var(--c1); color: #fff; }
   .nav a:hover { background: var(--c3); color: #fff; }
+  .lang-switch { margin-left:auto; display:flex; gap:4px; align-items:center; }
+  .lang-switch button { padding:5px 10px; border-radius:16px; border:1px solid #d8dce3; background:#fff; color:var(--ink); font-size:13px; font-weight:600; cursor:pointer; }
+  .lang-switch button.active { background:var(--c1); color:#fff; border-color:var(--c1); }
+  .lang-switch button:hover { background:var(--c3); border-color:var(--c3); color:#fff; }
   h1 { font-size: 22px; color: var(--c1); margin-bottom: 6px; }
   .sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
   .search-row { display: flex; gap: 10px; }
@@ -169,22 +173,27 @@
 <header>
   <div class="wrap">
     <nav class="nav">
-      <a href="/" class="active">🔍 二手搜尋</a>
-      <a href="/tools/">🧰 工具區</a>
-      <a href="/games/">🎮 小遊戲</a>
+      <a href="/" class="active" data-i18n="nav_search">🔍 二手搜尋</a>
+      <a href="/tools/" data-i18n="nav_tools">🧰 工具區</a>
+      <a href="/games/" data-i18n="nav_games">🎮 小遊戲</a>
+      <span class="lang-switch" id="langSwitch">
+        <button type="button" data-lang="zh" class="active">🇹🇼 繁中</button>
+        <button type="button" data-lang="vi">🇻🇳 Việt</button>
+        <button type="button" data-lang="id">🇮🇩 Indo</button>
+      </span>
     </nav>
-    <h1>🔍 台灣二手好物搜尋</h1>
-    <div class="sub">一站搜遍全台二手貨</div>
+    <h1 data-i18n="title">🔍 台灣二手好物搜尋</h1>
+    <div class="sub" data-i18n="subtitle">一站搜遍全台二手貨</div>
     <div class="search-row">
-      <input id="search" type="text" placeholder="輸入想找的物品，例如：腳踏車、DDR4、顯卡、家具…" onkeydown="if(event.key==='Enter')doSearch()">
-      <button id="go" onclick="doSearch()">搜尋</button>
+      <input id="search" type="text" data-i18n-ph="search_ph" placeholder="輸入想找的物品，例如：腳踏車、DDR4、顯卡、家具…" onkeydown="if(event.key==='Enter')doSearch()">
+      <button id="go" onclick="doSearch()" data-i18n="btn_search">搜尋</button>
     </div>
     <div class="filter-row">
       <select id="sort" onchange="doSearch()">
-        <option value="time_desc" selected>時間：新 → 舊</option>
-        <option value="time_asc">時間：舊 → 新</option>
-        <option value="price_desc">價格：高 → 低</option>
-        <option value="price_asc">價格：低 → 高</option>
+        <option value="time_desc" selected data-i18n="sort_time_desc">時間：新 → 舊</option>
+        <option value="time_asc" data-i18n="sort_time_asc">時間：舊 → 新</option>
+        <option value="price_desc" data-i18n="sort_price_desc">價格：高 → 低</option>
+        <option value="price_asc" data-i18n="sort_price_asc">價格：低 → 高</option>
       </select>
       <div class="city-picker">
         <button type="button" id="cityBtn" onclick="toggleCityPanel()">地區：全部 ▾</button>
@@ -193,20 +202,20 @@
             <!-- 22 縣市 checkbox，JS 動態產生 -->
           </div>
           <div class="city-actions">
-            <button type="button" onclick="clearCity()">清除</button>
-            <button type="button" onclick="applyCity()">確定</button>
+            <button type="button" onclick="clearCity()" data-i18n="clear">清除</button>
+            <button type="button" onclick="applyCity()" data-i18n="apply">確定</button>
           </div>
         </div>
       </div>
-      <input id="priceMin" type="number" min="0" max="1000000" step="100" placeholder="最低價" onchange="doSearch()" style="width:130px;">
+      <input id="priceMin" type="number" min="0" max="1000000" step="100" data-i18n-ph="price_min" placeholder="最低價" onchange="doSearch()" style="width:130px;">
       <span style="font-size:13px;color:var(--muted);align-self:center;">～</span>
-      <input id="priceMax" type="number" min="0" max="1000000" step="100" placeholder="最高價" onchange="doSearch()" style="width:130px;">
-      <button onclick="clearPrice()" style="padding:6px 10px;border-radius:8px;border:1px solid #d8dce3;background:#fff;color:var(--muted);font-size:12px;cursor:pointer;">清除</button>
+      <input id="priceMax" type="number" min="0" max="1000000" step="100" data-i18n-ph="price_max" placeholder="最高價" onchange="doSearch()" style="width:130px;">
+      <button onclick="clearPrice()" style="padding:6px 10px;border-radius:8px;border:1px solid #d8dce3;background:#fff;color:var(--muted);font-size:12px;cursor:pointer;" data-i18n="clear_price">清除</button>
       <label id="freeLabel" style="display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);cursor:pointer;">
-        <input id="freeOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> 免費
+        <input id="freeOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> <span data-i18n="free">免費</span>
       </label>
     </div>
-    <div class="hint">資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。 </div>
+    <div class="hint" data-i18n="hint">資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。 </div>
   </div>
 </header>
 <main>
@@ -214,7 +223,7 @@
     <div class="result-count" id="count"></div>
     <div id="results"></div>
     <div class="pager" id="pager" style="display:none"></div>
-    <div class="empty" id="empty" style="display:none">沒有找到商品，換個關鍵字試試。</div>
+    <div class="empty" id="empty" style="display:none" data-i18n="no_result">沒有找到商品，換個關鍵字試試。</div>
   </div>
 </main>
 <footer>
@@ -229,6 +238,98 @@ const PAGE_SIZE = 50;
 let currentResults = [];
 let currentPage = 1;
 let selectedCities = [];  // 已選縣市複選陣列
+let currentLang = 'zh';
+
+// ===== 多語系字典（繁中 / 越南 / 印尼）=====
+const I18N = {
+  zh: {
+    nav_search: '🔍 二手搜尋', nav_tools: '🧰 工具區', nav_games: '🎮 小遊戲',
+    title: '🔍 台灣二手好物搜尋', subtitle: '一站搜遍全台二手貨',
+    search_ph: '輸入想找的物品，例如：腳踏車、DDR4、顯卡、家具…', btn_search: '搜尋',
+    sort_time_desc: '時間：新 → 舊', sort_time_asc: '時間：舊 → 新',
+    sort_price_desc: '價格：高 → 低', sort_price_asc: '價格：低 → 高',
+    clear: '清除', apply: '確定', price_min: '最低價', price_max: '最高價',
+    clear_price: '清除', free: '免費', no_result: '沒有找到商品，換個關鍵字試試。',
+    hint: '資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。',
+    region_all: '地區：全部 ▾', region_n: '地區：{n} 縣市 ▾',
+    found: '找到', items: '筆', city_btn: '地區',
+    loading: '搜尋中…', service_down: '搜尋服務未連線（請確認 search_api.py 已啟動）',
+    prev: '‹ 上一頁', next: '下一頁 ›', page_of: '共 {n} 頁',
+    free_price: '免費', untagged: '未標價', negotiable: '面議', untitled: '(無標題)',
+    view_original: '看原文 →',
+  },
+  vi: {
+    nav_search: '🔍 Tìm đồ', nav_tools: '🧰 Công cụ', nav_games: '🎮 Trò chơi',
+    title: '🔍 Tìm đồ cũ Đài Loan', subtitle: 'Tìm đồ cũ khắp Đài Loan',
+    search_ph: 'Nhập món đồ muốn tìm, vd: xe đạp, điện thoại, tủ lạnh…', btn_search: 'Tìm',
+    sort_time_desc: 'Thời gian: mới → cũ', sort_time_asc: 'Thời gian: cũ → mới',
+    sort_price_desc: 'Giá: cao → thấp', sort_price_asc: 'Giá: thấp → cao',
+    clear: 'Xóa', apply: 'OK', price_min: 'Giá thấp nhất', price_max: 'Giá cao nhất',
+    clear_price: 'Xóa', free: 'Miễn phí', no_result: 'Không tìm thấy, thử từ khóa khác.',
+    hint: 'Nguồn: Facebook Marketplace, nhóm Facebook, PTT, Carousell, Ruten. Trang này không liên kết chính thức với các nền tảng trên, chỉ để tham khảo giá; giao dịch vui lòng về nền tảng gốc.',
+    region_all: 'Khu vực: tất cả ▾', region_n: 'Khu vực: {n} nơi ▾',
+    found: 'Tìm thấy', items: 'kết quả', city_btn: 'Khu vực',
+    loading: 'Đang tìm…', service_down: 'Dịch vụ không kết nối',
+    prev: '‹ Trước', next: 'Sau ›', page_of: 'Tổng {n} trang',
+    free_price: 'Miễn phí', untagged: 'Chưa ghi giá', negotiable: 'Thương lượng', untitled: '(không tiêu đề)',
+    view_original: 'Xem gốc →',
+  },
+  id: {
+    nav_search: '🔍 Cari barang', nav_tools: '🧰 Alat', nav_games: '🎮 Game',
+    title: '🔍 Cari barang bekas Taiwan', subtitle: 'Cari barang bekas se-Taiwan',
+    search_ph: 'Ketik barang, mis: sepeda, HP, kulkas…', btn_search: 'Cari',
+    sort_time_desc: 'Waktu: baru → lama', sort_time_asc: 'Waktu: lama → baru',
+    sort_price_desc: 'Harga: tinggi → rendah', sort_price_asc: 'Harga: rendah → tinggi',
+    clear: 'Hapus', apply: 'OK', price_min: 'Harga min', price_max: 'Harga maks',
+    clear_price: 'Hapus', free: 'Gratis', no_result: 'Tidak ditemukan, coba kata lain.',
+    hint: 'Sumber: Facebook Marketplace, grup Facebook, PTT, Carousell, Ruten. Situs ini tidak berafiliasi resmi dengan platform tersebut, hanya referensi harga; transaksi kembali ke platform asal.',
+    region_all: 'Area: semua ▾', region_n: 'Area: {n} tempat ▾',
+    found: 'Ditemukan', items: 'hasil', city_btn: 'Area',
+    loading: 'Mencari…', service_down: 'Layanan tidak terhubung',
+    prev: '‹ Sebelum', next: 'Berikut ›', page_of: 'Total {n} halaman',
+    free_price: 'Gratis', untagged: 'Tanpa harga', negotiable: 'Nego', untitled: '(tanpa judul)',
+    view_original: 'Lihat asli →',
+  },
+};
+
+function t(key, vars) {
+  let s = (I18N[currentLang] && I18N[currentLang][key]) || I18N.zh[key] || key;
+  if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]);
+  return s;
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  try { localStorage.setItem('find2_lang', lang); } catch(e) {}
+  // 標記 active 語言按鈕
+  document.querySelectorAll('.lang-switch button').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === lang);
+  });
+  // 替換所有 data-i18n 的文字
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (I18N[lang] && I18N[lang][k]) el.textContent = I18N[lang][k];
+  });
+  // 替換 placeholder（data-i18n-ph）
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    const k = el.getAttribute('data-i18n-ph');
+    if (I18N[lang] && I18N[lang][k]) el.placeholder = I18N[lang][k];
+  });
+  updateCityBtn();
+  // 若有結果，重新渲染（價格標籤、分頁等動態文字套新語言）
+  if (currentResults.length > 0) renderPage();
+}
+
+document.querySelectorAll('.lang-switch button').forEach(b => {
+  b.addEventListener('click', () => setLang(b.dataset.lang));
+});
+
+// 讀取上次語言偏好
+try {
+  const saved = localStorage.getItem('find2_lang');
+  if (saved && I18N[saved]) setLang(saved);
+} catch(e) {}
+
 
 const CITY_LIST = ['台北','新北','基隆','桃園','新竹','苗栗','台中','彰化','南投','雲林','嘉義','台南','高雄','屏東','宜蘭','花蓮','台東','澎湖','金門','連江'];
 
@@ -243,7 +344,7 @@ function buildCityPanel() {
 async function doSearch() {
   const q = document.getElementById('search').value.trim();
   if (!q) return;
-  document.getElementById('results').innerHTML = '<div class="loading">搜尋中…</div>';
+  document.getElementById('results').innerHTML = '<div class="loading">' + t('loading') + '</div>';
   document.getElementById('count').textContent = '';
   document.getElementById('empty').style.display = 'none';
   document.getElementById('pager').style.display = 'none';
@@ -278,7 +379,7 @@ async function doSearch() {
     currentPage = 1;
     renderPage();
   } catch (e) {
-    document.getElementById('results').innerHTML = '<div class="empty">搜尋服務未連線（請確認 search_api.py 已啟動）</div>';
+    document.getElementById('results').innerHTML = '<div class="empty">' + t('service_down') + '</div>';
   }
 }
 
@@ -321,7 +422,7 @@ function renderPage() {
     .map(([k, v]) => `${k} ${v}`)
     .join('、');
   document.getElementById('count').textContent =
-    '找到 ' + total + ' 筆' + (srcSummary ? '（' + srcSummary + '）' : '');
+    t('found') + ' ' + total + ' ' + t('items') + (srcSummary ? '（' + srcSummary + '）' : '');
   const box = document.getElementById('results');
 
   if (total === 0) {
@@ -336,12 +437,12 @@ function renderPage() {
   const pageItems = currentResults.slice(start, start + PAGE_SIZE);
   box.innerHTML = pageItems.map(r => {
     const platClass = r.platform || 'fb';
-    const name = (r.name || '(無標題)').replace(/</g,'&lt;');
+    const name = (r.name || t('untitled')).replace(/</g,'&lt;');
     const priceHtml = (r.price_tag === 'FREE' || r.price === 0)
-      ? '<span class="price free">免費</span>'
-      : (r.price_tag === '未標價' ? '<span class="price">未標價</span>'
+      ? '<span class="price free">' + t('free_price') + '</span>'
+      : (r.price_tag === '未標價' ? '<span class="price">' + t('untagged') + '</span>'
       : (r.price ? '<span class="price">NT$' + Number(r.price).toLocaleString() + '</span>'
-                 : (r.price_tag === '面議' ? '<span class="price">面議</span>' : '<span class="price">未標價</span>')));
+                 : (r.price_tag === '面議' ? '<span class="price">' + t('negotiable') + '</span>' : '<span class="price">' + t('untagged') + '</span>')));
     const cond = r.condition ? `<span class="tag condition">${r.condition}</span>` : '';
     const locText = r.city || (r.location && r.location.length <= 12 ? r.location : '');
     const loc = locText ? `<span class="tag region">${locText}</span>` : '';
@@ -353,7 +454,7 @@ function renderPage() {
         <div class="meta">${cond}${loc}</div>
       </div>
       ${priceHtml}
-      <a class="goto" href="${url}" target="_blank" rel="noopener">看原文 →</a>
+      <a class="goto" href="${url}" target="_blank" rel="noopener">${t('view_original')}</a>
     </div>`;
   }).join('');
 
@@ -369,7 +470,7 @@ function renderPager(totalPages) {
   }
   pager.style.display = 'flex';
   let html = '';
-  html += `<button onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹ 上一頁</button>`;
+  html += `<button onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>${t('prev')}</button>`;
 
   // 頁碼：首頁、尾頁、目前頁 ±2
   const pages = new Set([1, totalPages]);
@@ -384,8 +485,8 @@ function renderPager(totalPages) {
     prev = p;
   }
 
-  html += `<button onclick="goPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>下一頁 ›</button>`;
-  html += `<span class="info">共 ${totalPages} 頁</span>`;
+  html += `<button onclick="goPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>${t('next')}</button>`;
+  html += `<span class="info">${t('page_of', {n: totalPages})}</span>`;
   pager.innerHTML = html;
 }
 
@@ -412,8 +513,8 @@ function onCityToggle(city, checked) {
 function updateCityBtn() {
   const btn = document.getElementById('cityBtn');
   btn.textContent = selectedCities.length === 0
-    ? '地區：全部 ▾'
-    : `地區：${selectedCities.length} 縣市 ▾`;
+    ? t('region_all')
+    : t('region_n', {n: selectedCities.length});
 }
 function clearCity() {
   selectedCities = [];
