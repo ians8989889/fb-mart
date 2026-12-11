@@ -218,7 +218,7 @@
         <input id="freeOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> <span data-i18n="free">免費</span>
       </label>
       <label id="newLabel" style="display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);cursor:pointer;">
-        <input id="newOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> <span data-i18n="new_only">全新比價</span>
+        <input id="newOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> <span data-i18n="new_only">含新品</span>
       </label>
     </div>
     <div class="hint" data-i18n="hint">資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣、飛比價格。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。 </div>
@@ -256,7 +256,7 @@ const I18N = {
     sort_time_desc: '時間：新 → 舊', sort_time_asc: '時間：舊 → 新',
     sort_price_desc: '價格：高 → 低', sort_price_asc: '價格：低 → 高',
     clear: '清除', apply: '確定', price_min: '最低價', price_max: '最高價',
-    clear_price: '清除', free: '免費', new_only: '全新比價', no_result: '沒有找到商品，換個關鍵字試試。',
+    clear_price: '清除', free: '免費', new_only: '含新品', no_result: '沒有找到商品，換個關鍵字試試。',
     hint: '資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣、飛比價格。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。',
     region_all: '地區：全部 ▾', region_n: '地區：{n} 縣市 ▾',
     found: '找到', items: '筆', city_btn: '地區',
@@ -272,7 +272,7 @@ const I18N = {
     sort_time_desc: 'Thời gian: mới → cũ', sort_time_asc: 'Thời gian: cũ → mới',
     sort_price_desc: 'Giá: cao → thấp', sort_price_asc: 'Giá: thấp → cao',
     clear: 'Xóa', apply: 'OK', price_min: 'Giá thấp nhất', price_max: 'Giá cao nhất',
-    clear_price: 'Xóa', free: 'Miễn phí', new_only: 'So giá mới', no_result: 'Không tìm thấy, thử từ khóa khác.',
+    clear_price: 'Xóa', free: 'Miễn phí', new_only: 'Kèm đồ mới', no_result: 'Không tìm thấy, thử từ khóa khác.',
     hint: 'Nguồn: Facebook Marketplace, nhóm Facebook, PTT, Carousell, Ruten, Feebee. Trang này không liên kết chính thức với các nền tảng trên, chỉ để tham khảo giá; giao dịch vui lòng về nền tảng gốc.',
     region_all: 'Khu vực: tất cả ▾', region_n: 'Khu vực: {n} nơi ▾',
     found: 'Tìm thấy', items: 'kết quả', city_btn: 'Khu vực',
@@ -288,7 +288,7 @@ const I18N = {
     sort_time_desc: 'Waktu: baru → lama', sort_time_asc: 'Waktu: lama → baru',
     sort_price_desc: 'Harga: tinggi → rendah', sort_price_asc: 'Harga: rendah → tinggi',
     clear: 'Hapus', apply: 'OK', price_min: 'Harga min', price_max: 'Harga maks',
-    clear_price: 'Hapus', free: 'Gratis', new_only: 'Banding harga baru', no_result: 'Tidak ditemukan, coba kata lain.',
+    clear_price: 'Hapus', free: 'Gratis', new_only: 'Termasuk barang baru', no_result: 'Tidak ditemukan, coba kata lain.',
     hint: 'Sumber: Facebook Marketplace, grup Facebook, PTT, Carousell, Ruten, Feebee. Situs ini tidak berafiliasi resmi dengan platform tersebut, hanya referensi harga; transaksi kembali ke platform asal.',
     region_all: 'Area: semua ▾', region_n: 'Area: {n} tempat ▾',
     found: 'Ditemukan', items: 'hasil', city_btn: 'Area',
@@ -304,7 +304,7 @@ const I18N = {
     sort_time_desc: 'เวลา: ใหม่ → เก่า', sort_time_asc: 'เวลา: เก่า → ใหม่',
     sort_price_desc: 'ราคา: สูง → ต่ำ', sort_price_asc: 'ราคา: ต่ำ → สูง',
     clear: 'ล้าง', apply: 'ตกลง', price_min: 'ราคาต่ำสุด', price_max: 'ราคาสูงสุด',
-    clear_price: 'ล้าง', free: 'ฟรี', new_only: 'เทียบราคาใหม่', no_result: 'ไม่พบสินค้า ลองเปลี่ยนคำค้น',
+    clear_price: 'ล้าง', free: 'ฟรี', new_only: 'รวมของใหม่', no_result: 'ไม่พบสินค้า ลองเปลี่ยนคำค้น',
     hint: 'แหล่งข้อมูล: Facebook Marketplace, กลุ่ม Facebook, PTT, Carousell, Ruten, Feebee. เว็บนี้ไม่ได้เป็นพันธมิตรอย่างเป็นทางการกับแพลตฟอร์มดังกล่าว ใช้เพื่ออ้างอิงราคาเท่านั้น โปรดทำธุรกรรมกลับไปที่แพลตฟอร์มต้นทาง',
     region_all: 'พื้นที่: ทั้งหมด ▾', region_n: 'พื้นที่: {n} แห่ง ▾',
     found: 'พบ', items: 'รายการ', city_btn: 'พื้นที่',
@@ -376,6 +376,10 @@ async function doSearch() {
     const data = await resp.json();
     // 地區篩選 + 金額篩選 + 排序
     let results = data.results || [];
+    // 新品過濾：預設只顯示二手來源，勾選「含新品」才納入飛比（全新品）
+    if (!document.getElementById('newOnly').checked) {
+      results = results.filter(r => r.platform !== 'feebee');
+    }
     // 地區複選篩選：選了任一縣市，命中該縣市即保留
     if (selectedCities.length > 0) {
       results = results.filter(r => selectedCities.includes(r.city));
