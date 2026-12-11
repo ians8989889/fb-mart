@@ -304,10 +304,14 @@ class Handler(BaseHTTPRequestHandler):
                 # 並行爬四站（飛比已於 2026-12-11 正式關閉：合規風險＋冷門詞回傳無關商品污染結果）
                 tasks = [fb_search, ptt_search, carousell_search, ruten_search]
                 with ThreadPoolExecutor(max_workers=4) as ex:
-                    futs = {ex.submit(fn, q): fn for fn in tasks}
-                    for fut in as_completed(futs, timeout=20):
+                    futs = {ex.submit(fn, q): fn.__name__ for fn in tasks}
+                    # 每個來源獨立 wait（各自 timeout），慢站不拖累快站、不丟掉已完成的結果
+                    import concurrent.futures as _cf
+                    for fut, name in list(futs.items()):
                         try:
-                            results.extend(fut.result())
+                            results.extend(fut.result(timeout=25))
+                        except _cf.TimeoutError:
+                            pass
                         except Exception:
                             pass
             results = sanitize_results(results)
