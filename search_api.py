@@ -313,7 +313,7 @@ def _save_translate_cache():
 
 
 # 目標語言對應 Gemini 語言代碼
-LANG_MAP = {"vi": "Vietnamese", "id": "Indonesian"}
+LANG_MAP = {"vi": "Vietnamese", "id": "Indonesian", "th": "Thai"}
 
 
 def translate_text(text, target_lang):
