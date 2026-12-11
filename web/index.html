@@ -427,14 +427,20 @@ function updatePriceDiff(results) {
     el.innerHTML = '<span style="color:var(--muted);">新舊比價：資料不足（需同時有全新品與二手品）</span>';
     return;
   }
-  const newMin = Math.min(...newList.map(r => r.price));
-  const usedMin = Math.min(...usedList.map(r => r.price));
-  const pct = Math.round((1 - usedMin / newMin) * 100);
+  // 用中位數（避免「1 元起標」等極端低價污染）
+  const median = arr => {
+    const s = arr.slice().sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+  };
+  const newMed = median(newList.map(r => r.price));
+  const usedMed = median(usedList.map(r => r.price));
+  const pct = Math.round((1 - usedMed / newMed) * 100);
   el.style.display = 'block';
   el.innerHTML =
     '<strong>新舊比價</strong>　' +
-    '全新最低約 <strong>NT$' + newMin.toLocaleString() + '</strong> · ' +
-    '二手最低約 <strong>NT$' + usedMin.toLocaleString() + '</strong>' +
+    '全新中位價約 <strong>NT$' + newMed.toLocaleString() + '</strong> · ' +
+    '二手中位價約 <strong>NT$' + usedMed.toLocaleString() + '</strong>' +
     '　→ 買二手約省 <span style="color:#18a999;font-weight:700;">' + pct + '%</span>' +
     ' <span style="font-size:12px;color:var(--muted);">（約略參考值）</span>';
 }
