@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圖片轉 PDF — 工具區 | find2.tw</title>
+<meta name="description" content="免費線上圖片轉 PDF，多張圖片合併成一個 PDF。全在瀏覽器本地端執行，圖片不上傳。">
+<link rel="canonical" href="https://find2.tw/tools/image-to-pdf.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; --indigo:#4f46e5; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:800px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:20px; }
+  .privacy { background:#e8fff5; border:1px solid #b7ead6; color:#0e7a5f; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600; margin-bottom:18px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:20px; }
+  .dropzone { border:2px dashed #d8dce3; border-radius:12px; padding:32px 16px; text-align:center; cursor:pointer; transition:all .2s; }
+  .dropzone:hover, .dropzone.dragover { border-color:var(--indigo); background:#eef2ff; }
+  .dropzone .icon { font-size:36px; margin-bottom:8px; }
+  .dropzone .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .opts { margin:16px 0; display:flex; gap:16px; flex-wrap:wrap; }
+  .opts label { font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px; }
+  .opts select { padding:8px; border:1px solid #d8dce3; border-radius:8px; font-size:14px; }
+  .thumbs { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+  .thumb { position:relative; width:90px; }
+  .thumb img { width:90px; height:90px; object-fit:cover; border-radius:8px; border:1px solid #eef0f4; }
+  .thumb .order { position:absolute; top:4px; left:4px; background:rgba(0,0,0,.6); color:#fff; font-size:11px; padding:2px 6px; border-radius:4px; }
+  .thumb .del { position:absolute; top:4px; right:4px; background:rgba(220,38,38,.85); color:#fff; border:none; width:20px; height:20px; border-radius:50%; cursor:pointer; font-size:12px; line-height:1; }
+  .thumb .mv { position:absolute; bottom:4px; left:50%; transform:translateX(-50%); display:flex; gap:3px; }
+  .thumb .mv button { background:rgba(0,0,0,.55); color:#fff; border:none; width:20px; height:20px; border-radius:4px; cursor:pointer; font-size:11px; line-height:1; }
+  .btn { width:100%; padding:13px; border-radius:12px; border:none; font-size:15px; font-weight:700; cursor:pointer; background:var(--indigo); color:#fff; }
+  .btn:disabled { background:#e5e7eb; color:#9ca3af; cursor:not-allowed; }
+  .btn:not(:disabled):hover { background:#4338ca; }
+  .error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:12px; border-radius:10px; font-size:13px; margin-bottom:14px; display:none; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>📸 圖片轉 PDF</h1>
+    <div class="sub">多張圖片合併成一個 PDF 檔，可拖曳調整順序</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="privacy">🔒 所有處理都在瀏覽器本地端完成，圖片不上傳、不儲存。</div>
+    <div class="error" id="error"></div>
+    <div class="card">
+      <div id="dropzone" class="dropzone">
+        <div class="icon">📸</div>
+        <p>點擊或拖曳圖片至此（可多選）</p>
+        <div class="hint">支援 JPG / PNG 等常見格式</div>
+        <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+      </div>
+
+      <div class="opts" id="opts" style="display:none;">
+        <label>頁面方向
+          <select id="orient">
+            <option value="portrait">直向（A4）</option>
+            <option value="landscape">橫向（A4）</option>
+            <option value="auto">依圖片自動</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="thumbs" id="thumbs"></div>
+
+      <button class="btn" id="btnConvert" disabled>📄 產生 PDF</button>
+    </div>
+  </div>
+  <footer>
+    所有處理皆在瀏覽器端完成，不會上傳你的圖片。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+let images = [];  // {name, dataUrl, width, height, blob}
+
+function showError(m){ const el=document.getElementById('error'); if(m){el.textContent=m;el.style.display='block';} else el.style.display='none'; }
+
+const dropzone=document.getElementById('dropzone');
+const fileInput=document.getElementById('fileInput');
+dropzone.addEventListener('click',()=>fileInput.click());
+dropzone.addEventListener('dragover',e=>{e.preventDefault();dropzone.classList.add('dragover');});
+dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop',e=>{e.preventDefault();dropzone.classList.remove('dragover');if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
+
+fileInput.addEventListener('change',e=>addFiles(e.target.files));
+
+function addFiles(fileList){
+  showError(null);
+  Array.from(fileList).forEach(f=>{
+    if(!f.type.startsWith('image/')) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        images.push({name:f.name, dataUrl:reader.result, width:img.width, height:img.height, blob:f});
+        renderThumbs();
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function renderThumbs(){
+  const box=document.getElementById('thumbs');
+  box.innerHTML=images.map((im,i)=>`
+    <div class="thumb">
+      <img src="${im.dataUrl}">
+      <span class="order">${i+1}</span>
+      <button class="del" onclick="removeImage(${i})">✕</button>
+      <div class="mv">
+        <button onclick="moveImage(${i},-1)">←</button>
+        <button onclick="moveImage(${i},1)">→</button>
+      </div>
+    </div>`).join('');
+  document.getElementById('opts').style.display= images.length?'flex':'none';
+  document.getElementById('btnConvert').disabled= images.length===0;
+}
+window.removeImage=function(i){ images.splice(i,1); renderThumbs(); };
+window.moveImage=function(i,d){ const j=i+d; if(j<0||j>=images.length)return; [images[i],images[j]]=[images[j],images[i]]; renderThumbs(); };
+
+function dataUrlToBytes(dataUrl){
+  const base64=dataUrl.split(',')[1];
+  const bin=atob(base64);
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+// 判斷圖片格式（png/jpeg），pdf-lib 需要正確格式
+function guessFormat(dataUrl){
+  if(dataUrl.startsWith('data:image/png')||dataUrl.startsWith('data:image/x-png'))return 'png';
+  return 'jpeg';
+}
+
+document.getElementById('btnConvert').addEventListener('click',async()=>{
+  const btn=document.getElementById('btnConvert');
+  const orient=document.getElementById('orient').value;
+  showError(null);
+  btn.disabled=true;
+  btn.textContent='處理中…';
+  try{
+    const pdfDoc=await window.PDFLib.PDFDocument.create();
+    for(const im of images){
+      const bytes=dataUrlToBytes(im.dataUrl);
+      const fmt=guessFormat(im.dataUrl);
+      const embedded=fmt==='png'
+        ? await pdfDoc.embedPng(bytes)
+        : await pdfDoc.embedJpg(bytes);
+      const ratio=embedded.width/embedded.height;
+      let w=embedded.width, h=embedded.height;
+      // A4 = 595.28 x 841.89 pt
+      const A4W=595.28, A4H=841.89;
+      if(orient==='portrait'){
+        w=A4W; h=w/ratio;
+      } else if(orient==='landscape'){
+        h=A4W; w=h*ratio;
+      } else { // auto：依圖片本身尺寸，但限制最大 A4
+        if(w>A4W||h>A4H){ const s=Math.min(A4W/w,A4H/h); w*=s; h*=s; }
+      }
+      const page=pdfDoc.addPage([w,h]);
+      page.drawImage(embedded,{x:0,y:0,width:w,height:h});
+    }
+    const bytes=await pdfDoc.save();
+    const blob=new Blob([bytes],{type:'application/pdf'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='圖片合併.pdf';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }catch(err){
+    showError('產生 PDF 失敗：'+(err.message||err));
+  }finally{
+    btn.disabled=false; btn.textContent='📄 產生 PDF';
+  }
+});
+</script>
+</body>
+</html>

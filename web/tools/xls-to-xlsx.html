@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XLS 轉 XLSX — 工具區 | find2.tw</title>
+<meta name="description" content="免費線上 XLS 轉 XLSX，把舊版 Excel（.xls）轉成新版格式（.xlsx）。全在瀏覽器本地端執行。">
+<link rel="canonical" href="https://find2.tw/tools/xls-to-xlsx.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; --indigo:#4f46e5; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:800px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:20px; }
+  .privacy { background:#e8fff5; border:1px solid #b7ead6; color:#0e7a5f; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600; margin-bottom:18px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:20px; }
+  .dropzone { border:2px dashed #d8dce3; border-radius:12px; padding:32px 16px; text-align:center; cursor:pointer; transition:all .2s; }
+  .dropzone:hover, .dropzone.dragover { border-color:var(--indigo); background:#eef2ff; }
+  .dropzone .icon { font-size:36px; margin-bottom:8px; }
+  .dropzone .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .filebar { background:var(--bg); border:1px solid #e3e7ee; border-radius:10px; padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .filebar .fname { font-size:14px; font-weight:600; }
+  .filebar .fmeta { font-size:12px; color:var(--muted); margin-top:2px; }
+  .filebar button { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; }
+  .filebar button:hover { color:#e33; }
+  .btn { width:100%; padding:13px; border-radius:12px; border:none; font-size:15px; font-weight:700; cursor:pointer; background:var(--indigo); color:#fff; margin-top:16px; }
+  .btn:disabled { background:#e5e7eb; color:#9ca3af; cursor:not-allowed; }
+  .btn:not(:disabled):hover { background:#4338ca; }
+  .error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:12px; border-radius:10px; font-size:13px; margin-bottom:14px; display:none; }
+  .info { background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; padding:12px 14px; border-radius:10px; font-size:13px; margin-top:14px; display:none; }
+  .info a { color:var(--indigo); font-weight:700; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>📊 XLS 轉 XLSX</h1>
+    <div class="sub">把舊版 Excel（.xls）轉成新版格式（.xlsx）</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="privacy">🔒 所有處理都在瀏覽器本地端完成，檔案不上傳、不儲存。</div>
+    <div class="error" id="error"></div>
+    <div class="card">
+      <div id="dropzone" class="dropzone">
+        <div class="icon">📊</div>
+        <p>點擊或拖曳 .xls 檔案至此</p>
+        <div class="hint">舊版 Excel 格式</div>
+        <input type="file" id="fileInput" accept=".xls,application/vnd.ms-excel" style="display:none;">
+      </div>
+      <div id="filebar" class="filebar" style="display:none;">
+        <div>
+          <div class="fname" id="fname"></div>
+          <div class="fmeta" id="fmeta"></div>
+        </div>
+        <button id="resetFile">✕</button>
+      </div>
+      <button class="btn" id="btnConvert" disabled>🔄 轉成 XLSX</button>
+      <div class="info" id="info">轉換完成！<a id="dl">點此下載 XLSX 檔</a></div>
+    </div>
+  </div>
+  <footer>
+    所有處理皆在瀏覽器端完成，不會上傳你的檔案。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+let file=null, workbook=null;
+
+function showError(m){ const el=document.getElementById('error'); if(m){el.textContent=m;el.style.display='block';} else el.style.display='none'; }
+
+const dropzone=document.getElementById('dropzone');
+const fileInput=document.getElementById('fileInput');
+dropzone.addEventListener('click',()=>fileInput.click());
+dropzone.addEventListener('dragover',e=>{e.preventDefault();dropzone.classList.add('dragover');});
+dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop',e=>{e.preventDefault();dropzone.classList.remove('dragover');if(e.dataTransfer.files.length){fileInput.files=e.dataTransfer.files;fileInput.dispatchEvent(new Event('change'));}});
+
+fileInput.addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(!f) return;
+  if(!/\.xls$/i.test(f.name)){ showError('請選擇 .xls 格式的檔案。'); return; }
+  file=f; showError(null);
+  document.getElementById('fname').textContent=f.name;
+  document.getElementById('fmeta').textContent=(f.size/1024).toFixed(1)+' KB';
+  dropzone.style.display='none';
+  document.getElementById('filebar').style.display='flex';
+  document.getElementById('btnConvert').disabled=false;
+  document.getElementById('info').style.display='none';
+});
+
+document.getElementById('resetFile').addEventListener('click',()=>{
+  file=null;
+  fileInput.value='';
+  dropzone.style.display='block';
+  document.getElementById('filebar').style.display='none';
+  document.getElementById('btnConvert').disabled=true;
+  document.getElementById('info').style.display='none';
+  showError(null);
+});
+
+document.getElementById('btnConvert').addEventListener('click',()=>{
+  showError(null);
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=new Uint8Array(reader.result);
+      workbook=XLSX.read(data,{type:'array'});
+      // 寫成 xlsx
+      const out=XLSX.write(workbook,{bookType:'xlsx',type:'array'});
+      const blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      const url=URL.createObjectURL(blob);
+      const newName=file.name.replace(/\.xls$/i,'.xlsx');
+      const a=document.getElementById('dl');
+      a.href=url; a.download=newName;
+      document.getElementById('info').style.display='block';
+      // 也自動觸發下載
+      a.click();
+    }catch(err){
+      showError('轉換失敗：'+(err.message||err)+'（檔案可能不是有效的 .xls 格式）');
+    }
+  };
+  reader.onerror=()=>showError('讀取檔案失敗。');
+  reader.readAsArrayBuffer(file);
+});
+</script>
+</body>
+</html>

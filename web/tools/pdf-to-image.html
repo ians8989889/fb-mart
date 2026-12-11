@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF 轉圖片 — 工具區 | find2.tw</title>
+<meta name="description" content="免費線上 PDF 轉圖片，把 PDF 每一頁轉成 PNG 圖片。全在瀏覽器本地端執行，檔案不上傳。">
+<link rel="canonical" href="https://find2.tw/tools/pdf-to-image.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; --indigo:#4f46e5; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:800px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:20px; }
+  .privacy { background:#e8fff5; border:1px solid #b7ead6; color:#0e7a5f; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600; margin-bottom:18px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:20px; }
+  .dropzone { border:2px dashed #d8dce3; border-radius:12px; padding:32px 16px; text-align:center; cursor:pointer; transition:all .2s; }
+  .dropzone:hover, .dropzone.dragover { border-color:var(--indigo); background:#eef2ff; }
+  .dropzone .icon { font-size:36px; margin-bottom:8px; }
+  .dropzone p { font-size:14px; }
+  .dropzone .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .filebar { background:var(--bg); border:1px solid #e3e7ee; border-radius:10px; padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .filebar .fname { font-size:14px; font-weight:600; }
+  .filebar .fmeta { font-size:12px; color:var(--muted); margin-top:2px; }
+  .filebar button { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; }
+  .filebar button:hover { color:#e33; }
+  .opts { margin:16px 0; }
+  .opts label { font-size:13px; font-weight:600; display:block; margin-bottom:6px; }
+  .opts select { width:100%; padding:10px; border:1px solid #d8dce3; border-radius:10px; font-size:14px; }
+  .btn { width:100%; padding:13px; border-radius:12px; border:none; font-size:15px; font-weight:700; cursor:pointer; background:var(--indigo); color:#fff; }
+  .btn:disabled { background:#e5e7eb; color:#9ca3af; cursor:not-allowed; }
+  .btn:not(:disabled):hover { background:#4338ca; }
+  .btn-zip { background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; margin-top:10px; }
+  .error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:12px; border-radius:10px; font-size:13px; margin-bottom:14px; display:none; }
+  .progress { font-size:13px; color:var(--muted); margin-top:10px; text-align:center; display:none; }
+  .resultlist { margin-top:16px; display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; }
+  .ritem { border:1px solid #eef0f4; border-radius:10px; overflow:hidden; }
+  .ritem img { width:100%; height:120px; object-fit:contain; background:#fafafa; display:block; }
+  .ritem .rbar { padding:6px 8px; text-align:center; }
+  .ritem .rbar a { color:var(--indigo); text-decoration:none; font-size:12px; font-weight:600; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>🖼️ PDF 轉圖片</h1>
+    <div class="sub">把 PDF 每一頁轉成 PNG 圖片，可個別或打包下載</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="privacy">🔒 所有轉換都在瀏覽器本地端完成，PDF 不上傳、不儲存。</div>
+    <div class="error" id="error"></div>
+    <div class="card">
+      <div id="dropzone" class="dropzone">
+        <div class="icon">🖼️</div>
+        <p>點擊或拖曳 PDF 至此</p>
+        <div class="hint">轉成 PNG 圖片</div>
+        <input type="file" id="fileInput" accept="application/pdf" style="display:none;">
+      </div>
+      <div id="filebar" class="filebar" style="display:none;">
+        <div>
+          <div class="fname" id="fname"></div>
+          <div class="fmeta" id="fmeta"></div>
+        </div>
+        <button id="resetFile">✕</button>
+      </div>
+
+      <div class="opts" id="opts" style="display:none;">
+        <label>圖片品質／解析度</label>
+        <select id="scale">
+          <option value="1">標準（原尺寸）</option>
+          <option value="1.5">高（1.5 倍）</option>
+          <option value="2" selected>超高（2 倍，較清晰、檔案較大）</option>
+          <option value="3">極高（3 倍）</option>
+        </select>
+      </div>
+
+      <button class="btn" id="btnConvert" disabled>🖼️ 開始轉換</button>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <button class="btn btn-zip" id="btnZip" style="display:none;">📦 打包下載全部 (ZIP)</button>
+    <div class="resultlist" id="resultlist"></div>
+  </div>
+  <footer>
+    所有處理皆在瀏覽器端完成，不會上傳你的 PDF。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let pdfData = null;
+let file = null;
+let images = [];  // {name, blob}
+let totalPages = 0;
+
+function showError(m){ const el=document.getElementById('error'); if(m){el.textContent=m;el.style.display='block';} else el.style.display='none'; }
+
+const dropzone=document.getElementById('dropzone');
+const fileInput=document.getElementById('fileInput');
+dropzone.addEventListener('click',()=>fileInput.click());
+dropzone.addEventListener('dragover',e=>{e.preventDefault();dropzone.classList.add('dragover');});
+dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop',e=>{e.preventDefault();dropzone.classList.remove('dragover');if(e.dataTransfer.files.length){fileInput.files=e.dataTransfer.files;fileInput.dispatchEvent(new Event('change'));}});
+
+fileInput.addEventListener('change',async(e)=>{
+  const f=e.target.files[0];
+  if(!f) return;
+  file=f; pdfData=await f.arrayBuffer(); images=[];
+  try {
+    const doc=await pdfjsLib.getDocument({data:pdfData}).promise;
+    totalPages=doc.numPages;
+    document.getElementById('fname').textContent=f.name;
+    document.getElementById('fmeta').textContent=`共 ${totalPages} 頁 • ${(f.size/1024/1024).toFixed(2)} MB`;
+    dropzone.style.display='none';
+    document.getElementById('filebar').style.display='flex';
+    document.getElementById('opts').style.display='block';
+    document.getElementById('btnConvert').disabled=false;
+    showError(null);
+  } catch(err){
+    showError('讀取 PDF 失敗：'+(err.message||'檔案可能損毀或受密碼保護'));
+    resetFile();
+  }
+});
+
+document.getElementById('resetFile').addEventListener('click',resetFile);
+function resetFile(){
+  file=null; pdfData=null; images=[]; totalPages=0;
+  fileInput.value='';
+  dropzone.style.display='block';
+  document.getElementById('filebar').style.display='none';
+  document.getElementById('opts').style.display='none';
+  document.getElementById('btnConvert').disabled=true;
+  document.getElementById('resultlist').innerHTML='';
+  document.getElementById('btnZip').style.display='none';
+  showError(null);
+}
+
+document.getElementById('btnConvert').addEventListener('click',async()=>{
+  const btn=document.getElementById('btnConvert');
+  const prog=document.getElementById('progress');
+  const scale=parseFloat(document.getElementById('scale').value);
+  showError(null);
+  btn.disabled=true;
+  prog.style.display='block';
+  document.getElementById('resultlist').innerHTML='';
+  images=[];
+  const base=file.name.replace(/\.pdf$/i,'');
+
+  try {
+    const doc=await pdfjsLib.getDocument({data:pdfData}).promise;
+    for(let p=1;p<=totalPages;p++){
+      prog.textContent=`轉換中… 第 ${p} / ${totalPages} 頁`;
+      const page=await doc.getPage(p);
+      const viewport=page.getViewport({scale});
+      const canvas=document.createElement('canvas');
+      canvas.width=viewport.width; canvas.height=viewport.height;
+      const ctx=canvas.getContext('2d');
+      await page.render({canvasContext:ctx, viewport}).promise;
+      const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
+      images.push({name:`${base}_第${p}頁.png`, blob});
+    }
+    prog.style.display='none';
+    renderImages();
+  } catch(err){
+    prog.style.display='none';
+    showError('轉換失敗：'+(err.message||err));
+  } finally {
+    btn.disabled=false;
+  }
+});
+
+function renderImages(){
+  const box=document.getElementById('resultlist');
+  box.innerHTML=images.map((img,i)=>`
+    <div class="ritem">
+      <img src="${URL.createObjectURL(img.blob)}" alt="${img.name}">
+      <div class="rbar"><a href="${URL.createObjectURL(img.blob)}" download="${img.name}">下載</a></div>
+    </div>`).join('');
+  document.getElementById('btnZip').style.display= images.length?'block':'none';
+}
+
+document.getElementById('btnZip').addEventListener('click',async()=>{
+  try{
+    const zip=new JSZip();
+    images.forEach(im=>zip.file(im.name,im.blob));
+    const blob=await zip.generateAsync({type:'blob'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=(file.name.replace(/\.pdf$/i,''))+'_圖片.zip';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }catch(err){ showError('打包 ZIP 失敗'); }
+});
+</script>
+</body>
+</html>
