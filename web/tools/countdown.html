@@ -42,6 +42,9 @@
   .cd-unit .lbl { font-size:12px; color:var(--muted); margin-top:2px; }
   .cd-over { font-size:22px; font-weight:700; color:#059669; }
   .hidden { display:none !important; }
+  .btn-celebrate { width:100%; margin-top:16px; padding:14px; border-radius:12px; border:none; font-size:17px; font-weight:800; cursor:pointer; background:linear-gradient(135deg,#ff7a59,#ffb703); color:#fff; }
+  .btn-celebrate:hover { opacity:.9; }
+  #fireworks { position:fixed; inset:0; pointer-events:none; z-index:9999; }
   footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
   footer a { color:var(--c2); text-decoration:none; }
   @media (max-width:640px) { .cd-main { font-size:32px; } .cd-unit .num { font-size:28px; } }
@@ -87,9 +90,11 @@
         <div class="cd-main hidden" id="cdOver">已到期 🎉</div>
         <div class="cd-main" id="cdMain"></div>
         <div class="cd-units" id="cdUnits"></div>
+        <button class="btn-celebrate hidden" id="btnCelebrate">🎆 播放慶祝煙火</button>
       </div>
     </div>
   </div>
+  <canvas id="fireworks"></canvas>
   <footer>
     純瀏覽器端執行，倒數設定存在你的裝置，不上傳。<br><a href="/tools/">← 回工具區</a>
   </footer>
@@ -100,6 +105,103 @@ const STORAGE_KEY = 'find2_countdown';
 let targetDate = null;
 let title = '';
 let timer = null;
+let reachedExpiry = false;   // 是否已觸發過到期慶祝
+
+// ===== 煙火動畫 =====
+const fwCanvas = document.getElementById('fireworks');
+const fwCtx = fwCanvas.getContext('2d');
+let fwParticles = [];
+let fwRunning = false;
+let fwAnimId = null;
+
+function resizeFw() {
+  fwCanvas.width = window.innerWidth;
+  fwCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeFw);
+resizeFw();
+
+function launchFireworks() {
+  resizeFw();
+  fwParticles = [];
+  fwRunning = true;
+  // 連續發射 8 波煙火
+  let wave = 0;
+  const shoot = () => {
+    if (wave >= 8 || !fwRunning) return;
+    const cx = Math.random() * fwCanvas.width;
+    const cy = fwCanvas.height * (0.15 + Math.random() * 0.35);
+    const color = ['#ff7a59','#ffb703','#18a999','#ff4d4d','#4f46e5','#f472b6','#22c55e'][Math.floor(Math.random()*7)];
+    const count = 50 + Math.floor(Math.random()*30);
+    for (let i=0;i<count;i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.5 + Math.random() * 4;
+      fwParticles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1, decay: 0.008 + Math.random() * 0.012,
+        color,
+        size: 1.5 + Math.random() * 2.5
+      });
+    }
+    wave++;
+    setTimeout(shoot, 400);
+  };
+  shoot();
+  if (!fwAnimId) {
+    const loop = () => {
+      fwCanvas.width = fwCanvas.width; // 清空
+      for (let i=fwParticles.length-1;i>=0;i--) {
+        const p = fwParticles[i];
+        p.x += p.vx; p.y += p.vy;
+        p.vy += 0.05;   // 重力
+        p.life -= p.decay;
+        if (p.life <= 0) { fwParticles.splice(i,1); continue; }
+        fwCtx.globalAlpha = Math.max(0, p.life);
+        fwCtx.fillStyle = p.color;
+        fwCtx.beginPath();
+        fwCtx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        fwCtx.fill();
+      }
+      if (fwParticles.length > 0 || fwRunning) {
+        fwAnimId = requestAnimationFrame(loop);
+      } else {
+        fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height);
+        fwAnimId = null;
+        fwRunning = false;
+      }
+    };
+    loop();
+  }
+}
+
+// ===== 慶祝音樂（Web Audio 合成，零版權）=====
+function playMusic() {
+  try {
+    const actx = new (window.AudioContext || window.webkitAudioContext)();
+    // 簡單慶祝旋律（C 大調上行音階 + 和弦）
+    const notes = [523.25, 587.33, 659.25, 783.99, 1046.5];  // C5 D5 E5 G5 C6
+    notes.forEach((freq, i) => {
+      const osc = actx.createOscillator();
+      const gain = actx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, actx.currentTime + i*0.16);
+      gain.gain.linearRampToValueAtTime(0.3, actx.currentTime + i*0.16 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + i*0.16 + 0.35);
+      osc.connect(gain); gain.connect(actx.destination);
+      osc.start(actx.currentTime + i*0.16);
+      osc.stop(actx.currentTime + i*0.16 + 0.4);
+    });
+  } catch(e) {}
+}
+
+// 「播放慶祝煙火」手動按鈕
+document.getElementById('btnCelebrate').addEventListener('click', () => {
+  playMusic();
+  launchFireworks();
+});
 
 function load() {
   try {
@@ -117,6 +219,8 @@ function load() {
 
 function startCountdown() {
   if (!targetDate) return;
+  reachedExpiry = false;
+  document.getElementById('btnCelebrate').classList.add('hidden');
   document.getElementById('displayArea').classList.remove('hidden');
   document.getElementById('cdTitle').textContent = title || '倒數';
   document.getElementById('cdTarget').textContent =
@@ -137,6 +241,13 @@ function tick() {
     cdMain.classList.add('hidden');
     cdOver.classList.remove('hidden');
     cdUnits.innerHTML = '';
+    if (!reachedExpiry) {
+      reachedExpiry = true;
+      document.getElementById('btnCelebrate').classList.remove('hidden');
+      // 自動慶祝：煙火＋音樂
+      playMusic();
+      launchFireworks();
+    }
     return;
   }
   cdMain.classList.remove('hidden');
