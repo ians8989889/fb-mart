@@ -71,11 +71,23 @@ let total, maxTake, remaining, playerTurn, gameOver;
 
 function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
 
+// 依版面實際寬度，算「一排幾顆 × 3 排」的最大數量
+function calcMaxByLayout() {
+  const pool = document.getElementById('gempool');
+  const avail = pool.clientWidth;          // 實際可用寬（px）
+  const gem = 34, gap = 6;
+  let per = 0;
+  while (per*gem + (Math.max(0,per-1))*gap <= avail) per++;
+  per = Math.max(1, per - 1);
+  return per * 3;                          // 最多 3 排
+}
+
 function newGame() {
-  total = randInt(15, 30);         // 總寶石數亂數
-  maxTake = randInt(2, 4);         // 一次最多可拿 N 顆（亂數）
+  const layoutMax = calcMaxByLayout();
+  total = randInt(10, Math.max(10, layoutMax));   // 最少 10 顆，最多版面 3 排
+  maxTake = randInt(2, 4);
   remaining = total;
-  playerTurn = true;               // 玩家先手
+  playerTurn = true;
   gameOver = false;
   document.getElementById('rulebar').innerHTML =
     `共 <b>${total}</b> 顆寶石，最後 1 顆是 💩 大便。<br>每回合可拿 <b>1~${maxTake}</b> 顆，輪流拿，拿到 💩 的 <b>輸</b>。`;
@@ -167,7 +179,16 @@ function disableBtns(disabled) {
 }
 document.getElementById('restart').addEventListener('click', () => { newGame(); });
 
-newGame();
+// 等 DOM 與樣式就緒後再開始（確保量到正確版面寬度）
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => newGame());
+} else {
+  newGame();
+}
+// 螢幕旋轉/縮放時，若在 idle 狀態可重算；但進行中的局不重洗
+window.addEventListener('resize', () => {
+  if (!gameOver && remaining === total && playerTurn) newGame();
+});
 </script>
 </body>
 </html>
