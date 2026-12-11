@@ -130,7 +130,7 @@ def feebee_search(keyword):
             results.append({
                 "platform": "feebee", "source": "飛比價格",
                 "name": name, "price": price, "price_tag": "NT$",
-                "condition": "全新", "location": None, "city": None,
+                "condition": None, "location": None, "city": None,
                 "url": "https://feebee.com.tw/s/" + urllib.parse.quote(name) + "/",
                 "crawled_at": now_ms(),
             })
