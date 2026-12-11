@@ -82,7 +82,6 @@
   #go:hover { background: #e8654a; }
   .hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
   .result-count { margin: 16px 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; }
-  .price-diff { margin: 4px 0 10px; padding: 12px 16px; font-size: 14px; background: #fef7f3; border: 1px solid #ffe3d6; border-radius: 10px; color: var(--ink); line-height: 1.6; }
   main { padding: 16px 20px; }
   .item { background: var(--card); border: 1px solid #eef0f4; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
   .item:hover { border-color: var(--c3); }
@@ -93,7 +92,6 @@
   .logo.ptt { background: #6c7a89; }
   .logo.ruten { background: #d4693a; }
   .logo.carousell { background: #c05658; }
-  .logo.feebee { background: #e88b2a; }
   .info { flex: 1; min-width: 0; }
   .name { font-size: 15px; font-weight: 500; line-height: 1.4; }
   .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -217,17 +215,13 @@
       <label id="freeLabel" style="display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);cursor:pointer;">
         <input id="freeOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> <span data-i18n="free">免費</span>
       </label>
-      <label id="newLabel" style="display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink);cursor:pointer;">
-        <input id="newOnly" type="checkbox" onchange="doSearch()" style="width:16px;height:16px;"> <span data-i18n="new_only">含新品</span>
-      </label>
     </div>
-    <div class="hint" data-i18n="hint">資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣、飛比價格。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。 </div>
+    <div class="hint" data-i18n="hint">資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。 </div>
   </div>
 </header>
 <main>
   <div class="wrap">
     <div class="result-count" id="count"></div>
-    <div class="price-diff" id="priceDiff" style="display:none;"></div>
     <div id="results"></div>
     <div class="pager" id="pager" style="display:none"></div>
     <div class="empty" id="empty" style="display:none" data-i18n="no_result">沒有找到商品，換個關鍵字試試。</div>
@@ -256,8 +250,8 @@ const I18N = {
     sort_time_desc: '時間：新 → 舊', sort_time_asc: '時間：舊 → 新',
     sort_price_desc: '價格：高 → 低', sort_price_asc: '價格：低 → 高',
     clear: '清除', apply: '確定', price_min: '最低價', price_max: '最高價',
-    clear_price: '清除', free: '免費', new_only: '含新品', no_result: '沒有找到商品，換個關鍵字試試。',
-    hint: '資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣、飛比價格。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。',
+    clear_price: '清除', free: '免費', no_result: '沒有找到商品，換個關鍵字試試。',
+    hint: '資料來源：Facebook Marketplace、Facebook 公開二手社團、PTT、旋轉拍賣、露天拍賣。本站與上述平台無任何官方合作或從屬關係，僅供比價參考，交易請回原平台。',
     region_all: '地區：全部 ▾', region_n: '地區：{n} 縣市 ▾',
     found: '找到', items: '筆', city_btn: '地區',
     loading: '搜尋中…', service_down: '搜尋服務未連線（請確認 search_api.py 已啟動）',
@@ -272,8 +266,8 @@ const I18N = {
     sort_time_desc: 'Thời gian: mới → cũ', sort_time_asc: 'Thời gian: cũ → mới',
     sort_price_desc: 'Giá: cao → thấp', sort_price_asc: 'Giá: thấp → cao',
     clear: 'Xóa', apply: 'OK', price_min: 'Giá thấp nhất', price_max: 'Giá cao nhất',
-    clear_price: 'Xóa', free: 'Miễn phí', new_only: 'Kèm đồ mới', no_result: 'Không tìm thấy, thử từ khóa khác.',
-    hint: 'Nguồn: Facebook Marketplace, nhóm Facebook, PTT, Carousell, Ruten, Feebee. Trang này không liên kết chính thức với các nền tảng trên, chỉ để tham khảo giá; giao dịch vui lòng về nền tảng gốc.',
+    clear_price: 'Xóa', free: 'Miễn phí', no_result: 'Không tìm thấy, thử từ khóa khác.',
+    hint: 'Nguồn: Facebook Marketplace, nhóm Facebook, PTT, Carousell, Ruten. Trang này không liên kết chính thức với các nền tảng trên, chỉ để tham khảo giá; giao dịch vui lòng về nền tảng gốc.',
     region_all: 'Khu vực: tất cả ▾', region_n: 'Khu vực: {n} nơi ▾',
     found: 'Tìm thấy', items: 'kết quả', city_btn: 'Khu vực',
     loading: 'Đang tìm…', service_down: 'Dịch vụ không kết nối',
@@ -288,8 +282,8 @@ const I18N = {
     sort_time_desc: 'Waktu: baru → lama', sort_time_asc: 'Waktu: lama → baru',
     sort_price_desc: 'Harga: tinggi → rendah', sort_price_asc: 'Harga: rendah → tinggi',
     clear: 'Hapus', apply: 'OK', price_min: 'Harga min', price_max: 'Harga maks',
-    clear_price: 'Hapus', free: 'Gratis', new_only: 'Termasuk barang baru', no_result: 'Tidak ditemukan, coba kata lain.',
-    hint: 'Sumber: Facebook Marketplace, grup Facebook, PTT, Carousell, Ruten, Feebee. Situs ini tidak berafiliasi resmi dengan platform tersebut, hanya referensi harga; transaksi kembali ke platform asal.',
+    clear_price: 'Hapus', free: 'Gratis', no_result: 'Tidak ditemukan, coba kata lain.',
+    hint: 'Sumber: Facebook Marketplace, grup Facebook, PTT, Carousell, Ruten. Situs ini tidak berafiliasi resmi dengan platform tersebut, hanya referensi harga; transaksi kembali ke platform asal.',
     region_all: 'Area: semua ▾', region_n: 'Area: {n} tempat ▾',
     found: 'Ditemukan', items: 'hasil', city_btn: 'Area',
     loading: 'Mencari…', service_down: 'Layanan tidak terhubung',
@@ -304,8 +298,8 @@ const I18N = {
     sort_time_desc: 'เวลา: ใหม่ → เก่า', sort_time_asc: 'เวลา: เก่า → ใหม่',
     sort_price_desc: 'ราคา: สูง → ต่ำ', sort_price_asc: 'ราคา: ต่ำ → สูง',
     clear: 'ล้าง', apply: 'ตกลง', price_min: 'ราคาต่ำสุด', price_max: 'ราคาสูงสุด',
-    clear_price: 'ล้าง', free: 'ฟรี', new_only: 'รวมของใหม่', no_result: 'ไม่พบสินค้า ลองเปลี่ยนคำค้น',
-    hint: 'แหล่งข้อมูล: Facebook Marketplace, กลุ่ม Facebook, PTT, Carousell, Ruten, Feebee. เว็บนี้ไม่ได้เป็นพันธมิตรอย่างเป็นทางการกับแพลตฟอร์มดังกล่าว ใช้เพื่ออ้างอิงราคาเท่านั้น โปรดทำธุรกรรมกลับไปที่แพลตฟอร์มต้นทาง',
+    clear_price: 'ล้าง', free: 'ฟรี', no_result: 'ไม่พบสินค้า ลองเปลี่ยนคำค้น',
+    hint: 'แหล่งข้อมูล: Facebook Marketplace, กลุ่ม Facebook, PTT, Carousell, Ruten. เว็บนี้ไม่ได้เป็นพันธมิตรอย่างเป็นทางการกับแพลตฟอร์มดังกล่าว ใช้เพื่ออ้างอิงราคาเท่านั้น โปรดทำธุรกรรมกลับไปที่แพลตฟอร์มต้นทาง',
     region_all: 'พื้นที่: ทั้งหมด ▾', region_n: 'พื้นที่: {n} แห่ง ▾',
     found: 'พบ', items: 'รายการ', city_btn: 'พื้นที่',
     loading: 'กำลังค้นหา…', service_down: 'บริการไม่เชื่อมต่อ',
@@ -376,10 +370,6 @@ async function doSearch() {
     const data = await resp.json();
     // 地區篩選 + 金額篩選 + 排序
     let results = data.results || [];
-    // 新品過濾：預設只顯示二手來源，勾選「含新品」才納入飛比（全新品）
-    if (!document.getElementById('newOnly').checked) {
-      results = results.filter(r => r.platform !== 'feebee');
-    }
     // 地區複選篩選：選了任一縣市，命中該縣市即保留
     if (selectedCities.length > 0) {
       results = results.filter(r => selectedCities.includes(r.city));
@@ -400,8 +390,6 @@ async function doSearch() {
     if (document.getElementById('freeOnly').checked) {
       results = results.filter(r => r.price === 0 || r.price_tag === 'FREE');
     }
-    // 全新比價：計算全新品（飛比）vs 二手品（其他來源）最低價差
-    updatePriceDiff(results);
     const sort = document.getElementById('sort').value;
     results = sortResults(results, sort);
     currentResults = results;
@@ -416,37 +404,6 @@ function clearPrice() {
   document.getElementById('priceMin').value = '';
   document.getElementById('priceMax').value = '';
   doSearch();
-}
-
-// 全新比價：全新品（飛比）vs 二手品（其他來源）最低價差
-function updatePriceDiff(results) {
-  const el = document.getElementById('priceDiff');
-  const checked = document.getElementById('newOnly').checked;
-  if (!checked) { el.style.display = 'none'; return; }
-  const withPrice = results.filter(r => r.price !== null && r.price !== undefined && r.price > 0);
-  const newList = withPrice.filter(r => r.platform === 'feebee');
-  const usedList = withPrice.filter(r => r.platform !== 'feebee');
-  if (newList.length === 0 || usedList.length === 0) {
-    el.style.display = 'block';
-    el.innerHTML = '<span style="color:var(--muted);">新舊比價：資料不足（需同時有全新品與二手品）</span>';
-    return;
-  }
-  // 用中位數（避免「1 元起標」等極端低價污染）
-  const median = arr => {
-    const s = arr.slice().sort((a, b) => a - b);
-    const m = Math.floor(s.length / 2);
-    return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-  };
-  const newMed = median(newList.map(r => r.price));
-  const usedMed = median(usedList.map(r => r.price));
-  const pct = Math.round((1 - usedMed / newMed) * 100);
-  el.style.display = 'block';
-  el.innerHTML =
-    '<strong>新舊比價</strong>　' +
-    '全新中位價約 <strong>NT$' + newMed.toLocaleString() + '</strong> · ' +
-    '二手中位價約 <strong>NT$' + usedMed.toLocaleString() + '</strong>' +
-    '　→ 買二手約省 <span style="color:#18a999;font-weight:700;">' + pct + '%</span>' +
-    ' <span style="font-size:12px;color:var(--muted);">（約略參考值）</span>';
 }
 
 function sortResults(results, sort) {

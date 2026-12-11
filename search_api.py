@@ -107,38 +107,6 @@ def carousell_search(keyword):
     return results
 
 
-def feebee_search(keyword):
-    """Feebee 飛比價格（純 urllib，免登入，比價聚合站）"""
-    results = []
-    try:
-        url = "https://feebee.com.tw/s/" + urllib.parse.quote(keyword) + "/"
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36",
-            "Accept-Language": "zh-TW,zh;q=0.9",
-        })
-        html = urllib.request.urlopen(req, timeout=EXT_TIMEOUT).read().decode("utf-8", errors="ignore")
-        name_pat = re.compile(r'<h2[^>]*data-qa-id="item-name"[^>]*>([^<]+)</h2>')
-        price_pat = re.compile(r'aria-label="NT\$\s?([\d,]+)"[^>]*data-qa-id="item-price-\d+"')
-        names = name_pat.findall(html)
-        prices = price_pat.findall(html)
-        for i in range(min(len(names), len(prices))):
-            name = names[i].strip()
-            try:
-                price = int(prices[i].replace(",", ""))
-            except ValueError:
-                price = None
-            results.append({
-                "platform": "feebee", "source": "飛比價格",
-                "name": name, "price": price, "price_tag": "NT$",
-                "condition": None, "location": None, "city": None,
-                "url": "https://feebee.com.tw/s/" + urllib.parse.quote(name) + "/",
-                "crawled_at": now_ms(),
-            })
-    except Exception:
-        pass
-    return results
-
-
 def ruten_search(keyword):
     """露天拍賣（純 urllib，rtapi 半公開 JSON 端點，免登入）"""
     results = []
@@ -406,9 +374,9 @@ class Handler(BaseHTTPRequestHandler):
                 if cached is not None:
                     results = cached
                 else:
-                    # 並行爬五站（飛比於 2026-12-11 恢復：使用者也要求加回）
-                    tasks = [fb_search, ptt_search, carousell_search, ruten_search, feebee_search]
-                    with ThreadPoolExecutor(max_workers=5) as ex:
+                    # 並行爬四站（飛比已移除：比價站抓大型電商新品、無法區分品相，偏離二手定位）
+                    tasks = [fb_search, ptt_search, carousell_search, ruten_search]
+                    with ThreadPoolExecutor(max_workers=4) as ex:
                         futs = {ex.submit(fn, q): fn.__name__ for fn in tasks}
                         # 每個來源獨立 wait（各自 timeout），慢站不拖累快站、不丟掉已完成的結果
                         import concurrent.futures as _cf
