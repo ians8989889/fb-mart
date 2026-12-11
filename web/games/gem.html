@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>撿寶石 — 小遊戲 | find2.tw</title>
+<meta name="description" content="撿寶石博弈小遊戲：和電腦輪流拿寶石，最後拿到大便的人輸。人機對戰，規則隨機變化。">
+<link rel="canonical" href="https://find2.tw/games/gem.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:700px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:24px 20px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:24px; text-align:center; }
+  .rulebar { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  .rulebar b { color:var(--ink); }
+  .gempool { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:16px 0; min-height:50px; }
+  .gem { width:34px; height:34px; font-size:20px; display:flex; align-items:center; justify-content:center; border-radius:8px; background:#eef2ff; transition:all .15s; }
+  .gem.poop { background:#fef2f2; }
+  .gem.gone { opacity:.15; transform:scale(.8); }
+  .status { font-size:17px; font-weight:700; min-height:26px; margin-bottom:14px; }
+  .status.player { color:var(--c2); } .status.ai { color:var(--c1); } .status.win { color:#059669; } .status.lose { color:#e11d48; }
+  .takebtns { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:16px; }
+  .takebtns button { width:46px; height:46px; border-radius:10px; border:1px solid #d8dce3; background:#fff; font-size:18px; font-weight:700; cursor:pointer; }
+  .takebtns button:hover:not(:disabled) { background:var(--c1); color:#fff; border-color:var(--c1); }
+  .takebtns button:disabled { opacity:.35; cursor:not-allowed; }
+  .btn-restart { padding:12px 28px; border-radius:12px; border:none; font-size:16px; font-weight:700; cursor:pointer; background:var(--c1); color:#fff; }
+  .btn-restart:hover { opacity:.88; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/">🧰 工具區</a>
+      <a href="/games/" class="active">🎮 小遊戲</a>
+    </nav>
+    <h1>💎 撿寶石</h1>
+    <div class="sub">和電腦輪流拿寶石，最後拿到 💩 大便的人就輸了</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="card">
+      <div class="rulebar" id="rulebar"></div>
+      <div class="gempool" id="gempool"></div>
+      <div class="status" id="status"></div>
+      <div class="takebtns" id="takebtns"></div>
+      <button class="btn-restart" id="restart">🔄 新的一局</button>
+    </div>
+  </div>
+  <footer>
+    經典博弈策略遊戲：思考拿幾顆能逼電腦踩到 💩。<br><a href="/games/">← 回小遊戲</a>
+  </footer>
+</main>
+<script>
+const GEM_EMOJIS = ['💎','🔷','🔶','🟢','🟣','🔵','🟡','💠'];
+let total, maxTake, remaining, playerTurn, gameOver;
+
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+function newGame() {
+  total = randInt(15, 30);         // 總寶石數亂數
+  maxTake = randInt(2, 4);         // 一次最多可拿 N 顆（亂數）
+  remaining = total;
+  playerTurn = true;               // 玩家先手
+  gameOver = false;
+  document.getElementById('rulebar').innerHTML =
+    `共 <b>${total}</b> 顆寶石，最後 1 顆是 💩 大便。<br>每回合可拿 <b>1~${maxTake}</b> 顆，輪流拿，拿到 💩 的 <b>輸</b>。`;
+  render();
+  buildTakeBtns();
+}
+function buildTakeBtns() {
+  const box = document.getElementById('takebtns');
+  box.innerHTML = '';
+  for (let i=1;i<=maxTake;i++) {
+    const b = document.createElement('button');
+    b.textContent = i;
+    b.addEventListener('click', () => playerTake(i));
+    box.appendChild(b);
+  }
+}
+function render() {
+  const pool = document.getElementById('gempool');
+  pool.innerHTML = '';
+  for (let i=0;i<total;i++) {
+    const g = document.createElement('div');
+    g.className = 'gem';
+    if (i < remaining) {
+      g.className = 'gem' + (i === total-1 ? ' poop' : '');
+      g.textContent = i === total-1 ? '💩' : GEM_EMOJIS[i % GEM_EMOJIS.length];
+    } else {
+      g.className = 'gem gone';
+      g.textContent = GEM_EMOJIS[i % GEM_EMOJIS.length];
+    }
+    pool.appendChild(g);
+  }
+  // 更新狀態文字
+  const st = document.getElementById('status');
+  if (gameOver) return;
+  st.className = 'status ' + (playerTurn ? 'player' : 'ai');
+  st.textContent = playerTurn ? '輪到你，拿幾顆？' : '電腦思考中…';
+}
+function playerTake(n) {
+  if (gameOver || !playerTurn) return;
+  if (n > remaining) return;
+  remaining -= n;
+  // 判斷是否拿到最後一顆（大便）
+  if (remaining === 0) {
+    gameOver = true;
+    const st = document.getElementById('status');
+    st.className = 'status lose';
+    st.textContent = '你拿到 💩 大便了！你輸了 😵';
+    render2();
+    return;
+  }
+  playerTurn = false;
+  render();
+  disableBtns(true);
+  setTimeout(aiMove, 700);
+}
+function aiMove() {
+  if (gameOver) return;
+  const take = aiBest();
+  const n = Math.min(take, remaining);
+  remaining -= n;
+  if (remaining === 0) {
+    gameOver = true;
+    const st = document.getElementById('status');
+    st.className = 'status win';
+    st.textContent = `電腦拿了 ${n} 顆，踩到 💩！你贏了 🎉`;
+    render2();
+    disableBtns(true);
+    return;
+  }
+  playerTurn = true;
+  render();
+  disableBtns(false);
+  document.getElementById('status').textContent = `電腦拿了 ${n} 顆，輪到你`;
+}
+// 必勝策略：讓對手面對 (maxTake+1) 的倍數 + 1
+function aiBest() {
+  const period = maxTake + 1;
+  const r = remaining % period;
+  // 若能被我們控到「剩 period 的倍數 + 1」給玩家，就控；否則隨機拿
+  for (let take=1; take<=maxTake; take++) {
+    const left = remaining - take;
+    if (left % period === 1) return take;   // 留「倍數+1」給玩家（必輸態）
+  }
+  return randInt(1, Math.min(maxTake, remaining));
+}
+function render2(){ render(); }
+function disableBtns(disabled) {
+  document.querySelectorAll('#takebtns button').forEach(b => b.disabled = disabled);
+}
+document.getElementById('restart').addEventListener('click', () => { newGame(); });
+
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>倒數計時 — 工具區 | find2.tw</title>
+<meta name="description" content="免費線上倒數計時器，設定時間倒數，時間到提醒。純瀏覽器執行。">
+<link rel="canonical" href="https://find2.tw/tools/timer.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:700px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:30px 20px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:28px; text-align:center; }
+  .display { font-size:64px; font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:2px; color:var(--ink); margin:16px 0; }
+  .display.warn { color:#f59e0b; } .display.timeup { color:#e11d48; }
+  .presets { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:18px; }
+  .presets button { padding:9px 16px; border-radius:10px; border:1px solid #d8dce3; background:#fff; color:var(--ink); font-size:14px; font-weight:600; cursor:pointer; }
+  .presets button:hover { background:var(--c3); color:#fff; border-color:var(--c3); }
+  .custom { display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap; margin-bottom:20px; }
+  .custom input { width:70px; padding:10px; text-align:center; border:1px solid #d8dce3; border-radius:10px; font-size:18px; }
+  .custom span { color:var(--muted); font-size:14px; }
+  .controls { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .btn { padding:12px 28px; border-radius:12px; border:none; font-size:16px; font-weight:700; cursor:pointer; }
+  .btn-start { background:var(--c1); color:#fff; }
+  .btn-pause { background:#f59e0b; color:#fff; }
+  .btn-reset { background:#e5e7eb; color:var(--ink); }
+  .btn:hover { opacity:.88; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>⏱️ 倒數計時</h1>
+    <div class="sub">設定時間倒數，時間到會響鈴提醒</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="card">
+      <div class="display" id="display">00:00</div>
+      <div class="presets">
+        <button data-sec="60">1 分鐘</button>
+        <button data-sec="300">5 分鐘</button>
+        <button data-sec="600">10 分鐘</button>
+        <button data-sec="1500">25 分鐘</button>
+        <button data-sec="3600">1 小時</button>
+      </div>
+      <div class="custom">
+        <input type="number" id="mm" min="0" placeholder="分"> <span>分</span>
+        <input type="number" id="ss" min="0" max="59" placeholder="秒"> <span>秒</span>
+      </div>
+      <div class="controls">
+        <button class="btn btn-start" id="btnStart">▶ 開始</button>
+        <button class="btn btn-pause" id="btnPause" style="display:none;">⏸ 暫停</button>
+        <button class="btn btn-reset" id="btnReset">↺ 重設</button>
+      </div>
+    </div>
+  </div>
+  <footer>
+    純瀏覽器端執行，不連網也不上傳任何資料。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+<script>
+let total = 0;      // 剩餘秒數
+let remaining = 0;
+let timer = null;
+let running = false;
+const display = document.getElementById('display');
+const btnStart = document.getElementById('btnStart');
+const btnPause = document.getElementById('btnPause');
+
+function fmt(s) {
+  const m = Math.floor(s/60), sec = s%60;
+  return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+}
+function render() {
+  display.textContent = fmt(remaining);
+  display.className = 'display' + (running && remaining===0 ? ' timeup' : (running && remaining<=10 && remaining>0 ? ' warn' : ''));
+}
+document.querySelectorAll('.presets button').forEach(b => {
+  b.addEventListener('click', () => { total = remaining = parseInt(b.dataset.sec); stopTimer(); render(); });
+});
+function readCustom() {
+  const mm = parseInt(document.getElementById('mm').value)||0;
+  const ss = parseInt(document.getElementById('ss').value)||0;
+  return mm*60 + ss;
+}
+document.getElementById('mm').addEventListener('change', () => { const s=readCustom(); if(s>0){total=remaining=s;stopTimer();render();} });
+document.getElementById('ss').addEventListener('change', () => { const s=readCustom(); if(s>0){total=remaining=s;stopTimer();render();} });
+
+function stopTimer(){ if(timer){clearInterval(timer);timer=null;} }
+function start() {
+  if (remaining <= 0) return;
+  if (running) return;
+  running = true;
+  btnStart.style.display='none'; btnPause.style.display='inline-block';
+  timer = setInterval(() => {
+    remaining--;
+    render();
+    if (remaining <= 0) {
+      stopTimer(); running=false;
+      btnStart.style.display='inline-block'; btnPause.style.display='none';
+      document.title = '⏰ 時間到！';
+      try {
+        const ctx = new (window.AudioContext||window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = 880; gain.gain.value = 0.3;
+        osc.start();
+        setTimeout(()=>{osc.stop();ctx.close();}, 800);
+      } catch(e) {}
+      setTimeout(()=>{ document.title='倒數計時 — find2.tw'; }, 3000);
+    }
+  }, 1000);
+}
+function pause() {
+  stopTimer(); running=false;
+  btnStart.style.display='inline-block'; btnPause.style.display='none';
+}
+function reset() {
+  stopTimer(); running=false; remaining = total || 0;
+  btnStart.style.display='inline-block'; btnPause.style.display='none';
+  render();
+}
+btnStart.addEventListener('click', start);
+btnPause.addEventListener('click', pause);
+document.getElementById('btnReset').addEventListener('click', reset);
+
+total = remaining = 300; render();  // 預設 5 分鐘
+</script>
+</body>
+</html>

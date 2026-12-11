@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF 分割器 — 工具區 | find2.tw</title>
+<meta name="description" content="免費線上 PDF 分割器，把 PDF 依頁數拆成多個檔案。全在瀏覽器本地端執行，檔案不上傳、不儲存。">
+<link rel="canonical" href="https://find2.tw/tools/pdf-split.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-2VFW6WKEVT');
+</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; --indigo:#4f46e5; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:900px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  .nav a:hover { background:var(--c3); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:20px; }
+  .privacy { background:#e8fff5; border:1px solid #b7ead6; color:#0e7a5f; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600; margin-bottom:18px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:700px){ .grid{grid-template-columns:1fr;} }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:20px; }
+  .card h2 { font-size:16px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .stepnum { background:var(--indigo); color:#fff; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+  .dropzone { border:2px dashed #d8dce3; border-radius:12px; padding:32px 16px; text-align:center; cursor:pointer; transition:all .2s; }
+  .dropzone:hover, .dropzone.dragover { border-color:var(--indigo); background:#eef2ff; }
+  .dropzone .icon { font-size:36px; margin-bottom:8px; }
+  .dropzone p { font-size:14px; color:var(--ink); }
+  .dropzone .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .filebar { background:var(--bg); border:1px solid #e3e7ee; border-radius:10px; padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .filebar .finfo { min-width:0; }
+  .filebar .fname { font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .filebar .fmeta { font-size:12px; color:var(--muted); margin-top:2px; }
+  .filebar button { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; padding:4px; }
+  .filebar button:hover { color:#e33; }
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  .field input[type=text] { width:100%; padding:10px 12px; border:1px solid #d8dce3; border-radius:10px; font-size:14px; }
+  .field input[type=text]:focus { outline:none; border-color:var(--indigo); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 16px; border-radius:10px; border:none; font-size:14px; font-weight:600; cursor:pointer; transition:all .15s; }
+  .btn:disabled { background:#e5e7eb !important; color:#9ca3af !important; cursor:not-allowed; }
+  .btn-primary { background:var(--indigo); color:#fff; width:100%; }
+  .btn-primary:not(:disabled):hover { background:#4338ca; }
+  .btn-ghost { background:#f0f2f5; color:var(--ink); }
+  .btn-ghost:hover { background:#e5e7eb; }
+  .btn-zip { background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; width:100%; }
+  .btn-zip:hover { background:#d1fae5; }
+  .infobox { background:#eff6ff; color:#1d4ed8; padding:12px; border-radius:10px; font-size:13px; margin-bottom:14px; }
+  .infobox code { background:#dbeafe; padding:1px 5px; border-radius:4px; font-size:12px; }
+  .infobox ul { list-style:none; margin-top:6px; }
+  .infobox li { margin:3px 0; color:#3b82f6; }
+  .error { background:#fef2f2; border:1px solid #fecaca; color:#dc2626; padding:12px 14px; border-radius:10px; font-size:13px; margin-bottom:16px; display:none; }
+  .resultlist { min-height:300px; display:flex; flex-direction:column; }
+  .result-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#cbd5e1; }
+  .result-empty .big { font-size:48px; margin-bottom:8px; }
+  .result-empty p { font-size:13px; }
+  .result-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #eef0f4; border-radius:10px; margin-bottom:8px; }
+  .result-item:hover { border-color:#c7d2fe; background:#eef2ff; }
+  .result-item .rname { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .result-item .rmeta { font-size:12px; color:var(--muted); margin-top:2px; }
+  .result-item a { color:var(--indigo); text-decoration:none; font-weight:600; flex-shrink:0; padding:6px 10px; background:#eef2ff; border-radius:8px; font-size:13px; }
+  .result-item a:hover { background:var(--indigo); color:#fff; }
+  .loading { text-align:center; padding:30px; color:var(--muted); }
+  .spinner { width:28px; height:28px; border:3px solid #e0e7ff; border-top-color:var(--indigo); border-radius:50%; animation:spin .7s linear infinite; margin:0 auto 10px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>📄 PDF 分割器</h1>
+    <div class="sub">把一個 PDF 依你指定的頁數，拆成多個小檔案</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="privacy">🔒 所有處理都在你的瀏覽器本地端完成，PDF 檔案不上傳、不儲存，零隱私疑慮。</div>
+    <div class="error" id="error"></div>
+
+    <div id="loading" class="loading" style="display:none;">
+      <div class="spinner"></div>正在載入核心套件…
+    </div>
+
+    <div id="app" class="grid" style="display:none;">
+      <!-- 左側：上傳與設定 -->
+      <div>
+        <div class="card" style="margin-bottom:20px;">
+          <h2><span class="stepnum">1</span> 上傳 PDF 檔案</h2>
+          <div id="dropzone" class="dropzone">
+            <div class="icon">📤</div>
+            <p>點擊或拖曳檔案至此</p>
+            <div class="hint">僅支援 .pdf 格式</div>
+            <input type="file" id="fileInput" accept="application/pdf" style="display:none;">
+          </div>
+          <div id="filebar" class="filebar" style="display:none;">
+            <div class="finfo">
+              <div class="fname" id="fname"></div>
+              <div class="fmeta" id="fmeta"></div>
+            </div>
+            <button id="resetFile" title="移除檔案">✕</button>
+          </div>
+        </div>
+
+        <div class="card" id="settingCard">
+          <h2><span class="stepnum">2</span> 設定切割規則</h2>
+          <div class="field">
+            <label>請輸入要切割的頁數範圍（逗號分隔）</label>
+            <input type="text" id="inputRanges" placeholder="例如: 1, 2-4, 5">
+          </div>
+          <button class="btn btn-ghost" id="setSingle" style="margin-bottom:14px;">全部分割為單頁</button>
+          <div class="infobox">
+            <strong>規則範例：</strong>
+            <ul>
+              <li><code>1, 3, 5</code> → 切出第 1、3、5 頁，共 3 個檔案</li>
+              <li><code>1-5, 6-10</code> → 切成 1~5 頁、6~10 頁，共 2 個檔案</li>
+              <li><code>1, 2-4</code> → 第 1 頁、2~4 頁，共 2 個檔案</li>
+            </ul>
+          </div>
+          <button class="btn btn-primary" id="btnSplit" disabled>✂️ 開始切割 PDF</button>
+        </div>
+      </div>
+
+      <!-- 右側：結果 -->
+      <div>
+        <div class="card resultlist">
+          <h2><span class="stepnum">3</span> 切割結果 <span id="resultCount" style="font-size:12px;color:var(--muted);font-weight:400;margin-left:auto;"></span></h2>
+          <div id="resultEmpty" class="result-empty">
+            <div class="big">🗂️</div>
+            <p>設定規則並點擊開始，結果顯示於此</p>
+          </div>
+          <div id="zipBtnWrap" style="display:none;margin-bottom:12px;">
+            <button class="btn btn-zip" id="btnZip">📦 打包下載全部 (ZIP)</button>
+          </div>
+          <div id="resultList"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer style="text-align:center;padding:24px 0 8px;font-size:13px;color:var(--muted);">
+      所有處理皆在瀏覽器端完成，不會上傳或儲存你的 PDF 檔案。
+      <br><a href="/tools/" style="color:var(--c2);">← 回工具區</a>
+    </footer>
+  </div>
+</main>
+
+<script>
+let fileBytes = null;
+let file = null;
+let totalPages = 0;
+let results = [];
+
+function showError(msg) {
+  const el = document.getElementById('error');
+  if (msg) { el.textContent = msg; el.style.display = 'block'; }
+  else { el.style.display = 'none'; }
+}
+
+// 動態載入 pdf-lib 與 jszip
+function loadScript(src, globalVar) {
+  return new Promise((resolve, reject) => {
+    if (window[globalVar]) return resolve();
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('無法載入 ' + src));
+    document.body.appendChild(s);
+  });
+}
+
+(async function init() {
+  document.getElementById('loading').style.display = 'block';
+  try {
+    await Promise.all([
+      loadScript('https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib'),
+      loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip')
+    ]);
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('app').style.display = 'grid';
+  } catch (err) {
+    document.getElementById('loading').style.display = 'none';
+    showError('載入核心套件失敗，請檢查網路連線。');
+  }
+})();
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length > 0) {
+    fileInput.files = e.dataTransfer.files;
+    fileInput.dispatchEvent(new Event('change'));
+  }
+});
+
+fileInput.addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.type !== 'application/pdf') { showError('請上傳有效的 PDF 檔案。'); return; }
+  file = f;
+  showError(null);
+  results = [];
+  document.getElementById('inputRanges').value = '';
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('resultEmpty').style.display = 'flex';
+  document.getElementById('zipBtnWrap').style.display = 'none';
+  document.getElementById('btnSplit').disabled = true;
+
+  try {
+    fileBytes = await f.arrayBuffer();
+    const pdfDoc = await window.PDFLib.PDFDocument.load(fileBytes);
+    if (pdfDoc.isEncrypted) throw new Error('此 PDF 受到密碼保護，無法切割。');
+    totalPages = pdfDoc.getPageCount();
+    document.getElementById('fname').textContent = f.name;
+    document.getElementById('fmeta').textContent = `共 ${totalPages} 頁 • ${(f.size/1024/1024).toFixed(2)} MB`;
+    document.getElementById('dropzone').style.display = 'none';
+    document.getElementById('filebar').style.display = 'flex';
+    document.getElementById('inputRanges').value = `1-${totalPages}`;
+    document.getElementById('btnSplit').disabled = false;
+  } catch (err) {
+    showError(err.message || '讀取 PDF 失敗，檔案可能損毀。');
+    resetFile();
+  }
+});
+
+function resetFile() {
+  file = null; fileBytes = null; totalPages = 0; results = [];
+  document.getElementById('fileInput').value = '';
+  document.getElementById('dropzone').style.display = 'block';
+  document.getElementById('filebar').style.display = 'none';
+  document.getElementById('inputRanges').value = '';
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('resultEmpty').style.display = 'flex';
+  document.getElementById('zipBtnWrap').style.display = 'none';
+  document.getElementById('btnSplit').disabled = true;
+  showError(null);
+}
+document.getElementById('resetFile').addEventListener('click', resetFile);
+
+document.getElementById('setSingle').addEventListener('click', () => {
+  if (totalPages > 0) {
+    document.getElementById('inputRanges').value = Array.from({length:totalPages}, (_,i)=>i+1).join(', ');
+  }
+});
+
+function parseRanges(str, maxPage) {
+  const parts = str.split(',').map(s=>s.trim()).filter(s=>s!=='');
+  if (parts.length === 0) throw new Error('請輸入要切割的頁數範圍。');
+  const ranges = [];
+  for (const part of parts) {
+    if (part.includes('-')) {
+      const [s,e] = part.split('-');
+      const start = parseInt(s.trim()), end = parseInt(e.trim());
+      if (isNaN(start)||isNaN(end)||start<1||end>maxPage||start>end)
+        throw new Error(`無效範圍「${part}」：頁碼需在 1~${maxPage} 之間，起始頁不可大於結束頁。`);
+      ranges.push({start, end, label: part});
+    } else {
+      const p = parseInt(part);
+      if (isNaN(p)||p<1||p>maxPage) throw new Error(`無效頁碼「${part}」：需在 1~${maxPage} 之間。`);
+      ranges.push({start:p, end:p, label:part});
+    }
+  }
+  return ranges;
+}
+
+document.getElementById('btnSplit').addEventListener('click', async () => {
+  if (!fileBytes) return;
+  const btn = document.getElementById('btnSplit');
+  showError(null);
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px;"></span>處理中…';
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('resultEmpty').style.display = 'none';
+
+  try {
+    const ranges = parseRanges(document.getElementById('inputRanges').value, totalPages);
+    const originalPdf = await window.PDFLib.PDFDocument.load(fileBytes);
+    const base = file.name.replace(/\.pdf$/i, '');
+    results = [];
+
+    for (let i=0;i<ranges.length;i++) {
+      const {start,end,label} = ranges[i];
+      const newPdf = await window.PDFLib.PDFDocument.create();
+      const idx = [];
+      for (let p=start;p<=end;p++) idx.push(p-1);
+      const copied = await newPdf.copyPages(originalPdf, idx);
+      copied.forEach(pg => newPdf.addPage(pg));
+      const bytes = await newPdf.save();
+      const blob = new Blob([bytes], {type:'application/pdf'});
+      const filename = `${base}_頁${label}.pdf`;
+      const url = URL.createObjectURL(blob);
+      results.push({filename, blob, url, pageCount: end-start+1, size:(bytes.length/1024).toFixed(2)+' KB'});
+    }
+
+    renderResults();
+  } catch (err) {
+    showError(err.message || '切割 PDF 時發生錯誤。');
+    document.getElementById('resultEmpty').style.display = 'flex';
+  } finally {
+    btn.disabled = file ? false : true;
+    btn.innerHTML = '✂️ 開始切割 PDF';
+  }
+});
+
+function renderResults() {
+  const box = document.getElementById('resultList');
+  document.getElementById('resultCount').textContent = results.length ? `共 ${results.length} 個檔案` : '';
+  box.innerHTML = results.map((r,i) => `
+    <div class="result-item">
+      <div style="min-width:0;">
+        <div class="rname" title="${r.filename}">${r.filename}</div>
+        <div class="rmeta">${r.pageCount} 頁 • ${r.size}</div>
+      </div>
+      <a href="${r.url}" download="${r.filename}">下載</a>
+    </div>`).join('');
+  document.getElementById('zipBtnWrap').style.display = results.length > 1 ? 'block' : 'none';
+}
+
+document.getElementById('btnZip').addEventListener('click', async () => {
+  if (results.length === 0) return;
+  try {
+    const zip = new window.JSZip();
+    results.forEach(r => zip.file(r.filename, r.blob));
+    const blob = await zip.generateAsync({type:'blob'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (file.name.replace(/\.pdf$/i,'')) + '_分割檔.zip';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showError('建立 ZIP 檔時發生錯誤。');
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>亂數輪盤 — 工具區 | find2.tw</title>
+<meta name="description" content="免費亂數輪盤，輸入選項轉輪盤幫你決定。純瀏覽器執行。">
+<link rel="canonical" href="https://find2.tw/tools/wheel.html">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2VFW6WKEVT"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-2VFW6WKEVT');</script>
+<style>
+  :root { --c1:#ff7a59; --c3:#ffb703; --ink:#2c3340; --bg:#f7f8fa; --muted:#8a92a0; --c2:#18a999; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"PingFang TC","Microsoft JhengHei",sans-serif; min-height:100vh; }
+  header { padding:16px 20px; background:#fff; border-bottom:2px solid var(--c3); }
+  .wrap { max-width:700px; margin:0 auto; }
+  .nav { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .nav a { padding:6px 14px; border-radius:20px; background:#f0f2f5; color:var(--ink); text-decoration:none; font-size:14px; font-weight:600; }
+  .nav a.active { background:var(--c1); color:#fff; }
+  h1 { font-size:24px; color:var(--c1); margin-bottom:4px; }
+  .sub { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  main { padding:24px 20px; }
+  .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:24px; }
+  .wheelwrap { display:flex; justify-content:center; margin:10px 0 20px; }
+  #wheel { transition:transform 4s cubic-bezier(.15,.7,.2,1); }
+  .pointer { text-align:center; font-size:28px; line-height:1; margin-bottom:-6px; pointer-events:none; }
+  .result { text-align:center; font-size:22px; font-weight:800; color:var(--c1); min-height:32px; margin-bottom:18px; }
+  textarea { width:100%; height:90px; padding:12px; border:1px solid #d8dce3; border-radius:10px; font-size:14px; resize:vertical; font-family:inherit; }
+  .field label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  .field { margin-bottom:14px; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; }
+  .btn { flex:1; min-width:90px; padding:12px; border-radius:12px; border:none; font-size:16px; font-weight:700; cursor:pointer; }
+  .btn-spin { background:var(--c1); color:#fff; }
+  .btn-reset { background:#e5e7eb; color:var(--ink); }
+  .btn:hover { opacity:.88; }
+  footer { text-align:center; padding:24px 0 8px; font-size:13px; color:var(--muted); }
+  footer a { color:var(--c2); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav class="nav">
+      <a href="/">🔍 二手搜尋</a>
+      <a href="/tools/" class="active">🧰 工具區</a>
+      <a href="/games/">🎮 小遊戲</a>
+    </nav>
+    <h1>🎡 亂數輪盤</h1>
+    <div class="sub">輸入選項（一行一個），轉輪盤幫你決定</div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="card">
+      <div class="pointer">▼</div>
+      <div class="wheelwrap"><canvas id="wheel" width="320" height="320"></canvas></div>
+      <div class="result" id="result">輸入選項後轉動</div>
+      <div class="field">
+        <label>選項（一行一個）</label>
+        <textarea id="options">吃火鍋
+吃拉麵
+吃滷肉飯
+吃鍋貼
+吃麥當勞</textarea>
+      </div>
+      <div class="btnrow">
+        <button class="btn btn-spin" id="btnSpin">🎯 轉動</button>
+        <button class="btn btn-reset" id="btnReset">↺ 預設選項</button>
+      </div>
+    </div>
+  </div>
+  <footer>
+    純瀏覽器端執行，選項不上傳。<br><a href="/tools/">← 回工具區</a>
+  </footer>
+</main>
+<script>
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const COLORS = ['#ff7a59','#18a999','#ffb703','#5b7fbd','#c05658','#d4693a','#7a5bbd','#4f46e5','#059669','#e11d48','#f59e0b','#0891b2'];
+let currentAngle = 0;
+let spinning = false;
+
+function getOptions() {
+  return document.getElementById('options').value.split('\n').map(s=>s.trim()).filter(s=>s!=='');
+}
+function drawWheel() {
+  const opts = getOptions();
+  const cx = canvas.width/2, cy = canvas.height/2, r = cx - 8;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if (opts.length === 0) {
+    ctx.fillStyle = '#e5e7eb';
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#9ca3af'; ctx.font='16px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('請輸入選項', cx, cy);
+    return;
+  }
+  const step = (Math.PI*2) / opts.length;
+  opts.forEach((opt, i) => {
+    const start = i*step + currentAngle;
+    const end = start + step;
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,start,end); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    // 文字
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(start + step/2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 15px "PingFang TC",sans-serif';
+    const label = opt.length > 8 ? opt.slice(0,7) + '…' : opt;
+    ctx.fillText(label, r-14, 5);
+    ctx.restore();
+  });
+}
+drawWheel();
+
+document.getElementById('options').addEventListener('input', () => { currentAngle = 0; drawWheel(); document.getElementById('result').textContent = '選項已更新，轉動吧'; });
+document.getElementById('btnReset').addEventListener('click', () => {
+  document.getElementById('options').value = '吃火鍋\n吃拉麵\n吃滷肉飯\n吃鍋貼\n吃麥當勞';
+  currentAngle = 0; drawWheel(); document.getElementById('result').textContent = '已重設預設選項';
+});
+
+document.getElementById('btnSpin').addEventListener('click', () => {
+  const opts = getOptions();
+  if (opts.length === 0) { document.getElementById('result').textContent = '請先輸入選項'; return; }
+  if (spinning) return;
+  spinning = true;
+  document.getElementById('result').textContent = '轉動中…';
+
+  // 隨機停在某個扇區
+  const step = (Math.PI*2)/opts.length;
+  const targetIdx = Math.floor(Math.random()*opts.length);
+  // 指針在頂端（-90度），算出要轉的角度
+  const targetSectorCenter = targetIdx*step + step/2;
+  // 讓 targetSectorCenter 對齊頂端（-π/2）
+  const desiredAngle = -Math.PI/2 - targetSectorCenter;
+  // 加 5~8 圈隨機圈數
+  const extraSpins = 5 + Math.floor(Math.random()*4);
+  const newAngle = desiredAngle + extraSpins * Math.PI*2;
+
+  currentAngle = newAngle;
+  canvas.style.transform = 'rotate(' + (currentAngle*180/Math.PI) + 'deg)';
+
+  setTimeout(() => {
+    spinning = false;
+    document.getElementById('result').textContent = '結果：' + opts[targetIdx] + ' 🎉';
+  }, 4100);
+});
+</script>
+</body>
+</html>
