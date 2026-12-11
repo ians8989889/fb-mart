@@ -168,28 +168,26 @@ document.getElementById('btnSpin').addEventListener('click', () => {
   document.getElementById('result').textContent = '轉動中…';
 
   const step = (Math.PI*2) / opts.length;
-  // 隨機選中某格
+  // 隨機選中某格（作為基礎目標）
   const targetIdx = Math.floor(Math.random()*opts.length);
-  // 有趣結果：指針偏移 ±½ 扇區，讓它「差一點點」前進一格或後退一格
-  const jitter = (Math.random() - 0.5) * step * 0.9;   // -0.45~+0.45 個扇區
+  // 有趣結果：隨機偏移，讓它停在格子邊界附近，偶爾真的前進/後退一格
+  // 偏移範圍 ±1.2 格，讓指針可能落在 targetIdx 的前一格/後一格
+  const jitterInSteps = (Math.random()*2 - 1) * 1.2;   // -1.2 ~ +1.2 格
+  const jitter = jitterInSteps * step;
   const targetCenter = targetIdx*step + step/2 + jitter;
 
-  // 指針在頂端（-π/2）。最終讓 targetCenter 對齊頂端
+  // 指針在頂端（-π/2）。讓 targetCenter 對齊頂端
   const desiredAngle = -Math.PI/2 - targetCenter;
-  // 加 5~7 圈
   const extraSpins = 5 + Math.floor(Math.random()*3);
   const totalRotation = desiredAngle + extraSpins*Math.PI*2;
 
   const startAngle = currentAngle;
-  const endAngle = startAngle + totalRotation;
 
-  // 動畫參數
-  const duration = 5000;  // 5 秒
+  const duration = 5000;
   const startTs = performance.now();
   let lastTickAngle = startAngle;
 
   function easeInOutCubic(t) {
-    // 慢→快→慢
     return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
   }
 
@@ -199,9 +197,8 @@ document.getElementById('btnSpin').addEventListener('click', () => {
     const eased = easeInOutCubic(progress);
     const angle = startAngle + totalRotation * eased;
     currentAngle = angle;
-    drawWheel();   // 每幀重畫（角度直接餵進繪圖，不用 CSS transform）
+    drawWheel();   // 每幀重畫
 
-    // 音效：每跨越一個扇區邊界就「噠」一聲
     const delta = angle - lastTickAngle;
     if (Math.abs(delta) >= step) {
       tickSound();
@@ -211,15 +208,21 @@ document.getElementById('btnSpin').addEventListener('click', () => {
     if (progress < 1) {
       requestAnimationFrame(anim);
     } else {
-      // 停定：固化最終角度，結果就是一開始隨機選中的那格
-      currentAngle = angle;
+      // 停定：由「最終角度」反推指針（頂端 -π/2）實際落在哪一格
+      // 指針固定在上方（畫布角度 -π/2）。扇區 i 佔 [ i*step + currentAngle, (i+1)*step + currentAngle )
+      // 落在頂端的局部角 = (-π/2 - currentAngle) 正規化到 [0, 2π)
+      let localAngle = (-Math.PI/2 - currentAngle) % (Math.PI*2);
+      if (localAngle < 0) localAngle += Math.PI*2;
+      let resultIdx = Math.floor(localAngle / step);
+      if (resultIdx >= opts.length) resultIdx = opts.length - 1;
+      if (resultIdx < 0) resultIdx = 0;
+
       drawWheel();
       stopSound();
       spinning = false;
-      document.getElementById('result').textContent = '結果：' + opts[targetIdx] + ' 🎉';
+      document.getElementById('result').textContent = '結果：' + opts[resultIdx] + ' 🎉';
     }
   }
-  // 需先解鎖 AudioContext（使用者點擊才可發聲）
   try { getCtx(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch(e){}
   requestAnimationFrame(anim);
 });
