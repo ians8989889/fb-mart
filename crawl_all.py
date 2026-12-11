@@ -27,8 +27,8 @@ def main():
             print("  ", t)
         if r.returncode != 0:
             print("  ⚠️ 爬取失敗")
-        # 社團間間隔，低頻
-        time.sleep(3)
+        # 社團間間隔，低頻（分鐘級，避免連續爬觸發 FB 風控登出）
+        time.sleep(90)
 
     print("\n全部完成")
 
