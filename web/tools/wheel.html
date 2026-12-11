@@ -22,7 +22,7 @@
   main { padding:24px 20px; }
   .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:24px; }
   .wheelwrap { display:flex; justify-content:center; margin:10px 0 20px; }
-  #wheel { transition:none; }
+  #wheel { transition:none; max-width:100%; height:auto; }
   .pointer { text-align:center; font-size:28px; line-height:1; margin-bottom:-6px; pointer-events:none; }
   .result { text-align:center; font-size:22px; font-weight:800; color:var(--c1); min-height:32px; margin-bottom:18px; }
   textarea { width:100%; height:90px; padding:12px; border:1px solid #d8dce3; border-radius:10px; font-size:14px; resize:vertical; font-family:inherit; }
@@ -53,7 +53,7 @@
   <div class="wrap">
     <div class="card">
       <div class="pointer">▼</div>
-      <div class="wheelwrap"><canvas id="wheel" width="320" height="320"></canvas></div>
+      <div class="wheelwrap"><canvas id="wheel" width="400" height="400"></canvas></div>
       <div class="result" id="result">輸入選項後轉動</div>
       <div class="field">
         <label>選項（一行一個）</label>
@@ -199,8 +199,7 @@ document.getElementById('btnSpin').addEventListener('click', () => {
     const eased = easeInOutCubic(progress);
     const angle = startAngle + totalRotation * eased;
     currentAngle = angle;
-    // 直接畫，不等 CSS
-    canvas.style.transform = 'rotate(' + (angle*180/Math.PI) + 'deg)';
+    drawWheel();   // 每幀重畫（角度直接餵進繪圖，不用 CSS transform）
 
     // 音效：每跨越一個扇區邊界就「噠」一聲
     const delta = angle - lastTickAngle;
@@ -212,14 +211,12 @@ document.getElementById('btnSpin').addEventListener('click', () => {
     if (progress < 1) {
       requestAnimationFrame(anim);
     } else {
-      // 停定：判定指針下面實際是哪格
-      const pointerAngle = (Math.PI*2 - (angle % (Math.PI*2))) % (Math.PI*2);  // 頂端指針方向
-      let idx = Math.floor(pointerAngle / step);
-      if (idx < 0) idx += opts.length;
-      if (idx >= opts.length) idx = opts.length - 1;
+      // 停定：固化最終角度，結果就是一開始隨機選中的那格
+      currentAngle = angle;
+      drawWheel();
       stopSound();
       spinning = false;
-      document.getElementById('result').textContent = '結果：' + opts[idx] + ' 🎉';
+      document.getElementById('result').textContent = '結果：' + opts[targetIdx] + ' 🎉';
     }
   }
   // 需先解鎖 AudioContext（使用者點擊才可發聲）
