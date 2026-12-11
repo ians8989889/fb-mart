@@ -22,7 +22,7 @@
   main { padding:24px 20px; }
   .card { background:#fff; border:1px solid #eef0f4; border-radius:14px; padding:24px; }
   .wheelwrap { display:flex; justify-content:center; margin:10px 0 20px; }
-  #wheel { transition:transform 4s cubic-bezier(.15,.7,.2,1); }
+  #wheel { transition:none; }
   .pointer { text-align:center; font-size:28px; line-height:1; margin-bottom:-6px; pointer-events:none; }
   .result { text-align:center; font-size:22px; font-weight:800; color:var(--c1); min-height:32px; margin-bottom:18px; }
   textarea { width:100%; height:90px; padding:12px; border:1px solid #d8dce3; border-radius:10px; font-size:14px; resize:vertical; font-family:inherit; }
@@ -115,7 +115,46 @@ function drawWheel() {
 }
 drawWheel();
 
-document.getElementById('options').addEventListener('input', () => { currentAngle = 0; drawWheel(); document.getElementById('result').textContent = '選項已更新，轉動吧'; });
+// ===== Web Audio 音效 =====
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+// 轉動時「噠」聲（每過一個扇區邊界）
+function tickSound() {
+  try {
+    const ctx = getCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 1800;
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.04);
+  } catch(e) {}
+}
+// 停止時「叮」聲（勝利音）
+function stopSound() {
+  try {
+    const ctx = getCtx();
+    const notes = [783.99, 1046.5];  // G5, C6
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, ctx.currentTime + i*0.12);
+      gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + i*0.12 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.12 + 0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i*0.12); osc.stop(ctx.currentTime + i*0.12 + 0.55);
+    });
+  } catch(e) {}
+}
+
+document.getElementById('options').addEventListener('input', () => { if(!spinning){ currentAngle = 0; drawWheel(); } document.getElementById('result').textContent = '選項已更新，轉動吧'; });
 document.getElementById('btnReset').addEventListener('click', () => {
   document.getElementById('options').value = '吃火鍋\n吃拉麵\n吃滷肉飯\n吃鍋貼\n吃麥當勞';
   currentAngle = 0; drawWheel(); document.getElementById('result').textContent = '已重設預設選項';
@@ -128,24 +167,64 @@ document.getElementById('btnSpin').addEventListener('click', () => {
   spinning = true;
   document.getElementById('result').textContent = '轉動中…';
 
-  // 隨機停在某個扇區
-  const step = (Math.PI*2)/opts.length;
+  const step = (Math.PI*2) / opts.length;
+  // 隨機選中某格
   const targetIdx = Math.floor(Math.random()*opts.length);
-  // 指針在頂端（-90度），算出要轉的角度
-  const targetSectorCenter = targetIdx*step + step/2;
-  // 讓 targetSectorCenter 對齊頂端（-π/2）
-  const desiredAngle = -Math.PI/2 - targetSectorCenter;
-  // 加 5~8 圈隨機圈數
-  const extraSpins = 5 + Math.floor(Math.random()*4);
-  const newAngle = desiredAngle + extraSpins * Math.PI*2;
+  // 有趣結果：指針偏移 ±½ 扇區，讓它「差一點點」前進一格或後退一格
+  const jitter = (Math.random() - 0.5) * step * 0.9;   // -0.45~+0.45 個扇區
+  const targetCenter = targetIdx*step + step/2 + jitter;
 
-  currentAngle = newAngle;
-  canvas.style.transform = 'rotate(' + (currentAngle*180/Math.PI) + 'deg)';
+  // 指針在頂端（-π/2）。最終讓 targetCenter 對齊頂端
+  const desiredAngle = -Math.PI/2 - targetCenter;
+  // 加 5~7 圈
+  const extraSpins = 5 + Math.floor(Math.random()*3);
+  const totalRotation = desiredAngle + extraSpins*Math.PI*2;
 
-  setTimeout(() => {
-    spinning = false;
-    document.getElementById('result').textContent = '結果：' + opts[targetIdx] + ' 🎉';
-  }, 4100);
+  const startAngle = currentAngle;
+  const endAngle = startAngle + totalRotation;
+
+  // 動畫參數
+  const duration = 5000;  // 5 秒
+  const startTs = performance.now();
+  let lastTickAngle = startAngle;
+
+  function easeInOutCubic(t) {
+    // 慢→快→慢
+    return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+  }
+
+  function anim(ts) {
+    const elapsed = ts - startTs;
+    const progress = Math.min(1, elapsed / duration);
+    const eased = easeInOutCubic(progress);
+    const angle = startAngle + totalRotation * eased;
+    currentAngle = angle;
+    // 直接畫，不等 CSS
+    canvas.style.transform = 'rotate(' + (angle*180/Math.PI) + 'deg)';
+
+    // 音效：每跨越一個扇區邊界就「噠」一聲
+    const delta = angle - lastTickAngle;
+    if (Math.abs(delta) >= step) {
+      tickSound();
+      lastTickAngle = angle;
+    }
+
+    if (progress < 1) {
+      requestAnimationFrame(anim);
+    } else {
+      // 停定：判定指針下面實際是哪格
+      const pointerAngle = (Math.PI*2 - (angle % (Math.PI*2))) % (Math.PI*2);  // 頂端指針方向
+      let idx = Math.floor(pointerAngle / step);
+      if (idx < 0) idx += opts.length;
+      if (idx >= opts.length) idx = opts.length - 1;
+      stopSound();
+      spinning = false;
+      document.getElementById('result').textContent = '結果：' + opts[idx] + ' 🎉';
+    }
+  }
+  // 需先解鎖 AudioContext（使用者點擊才可發聲）
+  try { getCtx(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch(e){}
+  requestAnimationFrame(anim);
 });
 </script>
 </body>
