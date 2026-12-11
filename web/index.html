@@ -405,6 +405,28 @@ function sortResults(results, sort) {
   return arr;
 }
 
+// 翻譯快取（前端記憶，同標題不重複 call）
+const _trCache = {};
+
+async function translateNames() {
+  const els = document.querySelectorAll('#results .name[data-tr="1"]');
+  const lang = currentLang;
+  for (const el of els) {
+    const raw = el.getAttribute('data-raw');
+    if (!raw) continue;
+    const key = lang + ':' + raw;
+    if (_trCache[key]) { el.textContent = _trCache[key]; continue; }
+    try {
+      const resp = await fetch('/translate?text=' + encodeURIComponent(raw) + '&lang=' + lang);
+      const data = await resp.json();
+      if (data.translated && data.translated !== raw) {
+        _trCache[key] = data.translated;
+        el.textContent = data.translated;
+      }
+    } catch (e) { /* 翻失敗保留原文 */ }
+  }
+}
+
 function renderPage() {
   const total = currentResults.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -435,9 +457,13 @@ function renderPage() {
 
   const start = (currentPage - 1) * PAGE_SIZE;
   const pageItems = currentResults.slice(start, start + PAGE_SIZE);
+  // 非繁中語言時，商品名以「譯文」為主、原文灰色小字並列；繁中只看原文
+  const needTranslate = (currentLang !== 'zh');
   box.innerHTML = pageItems.map(r => {
     const platClass = r.platform || 'fb';
-    const name = (r.name || t('untitled')).replace(/</g,'&lt;');
+    const rawName = (r.name || t('untitled')).replace(/</g,'&lt;');
+    // 顯示名：繁中用原文；外語先放原文，再非同步替換成譯文
+    const displayName = `<div class="name" data-raw="${r.name ? r.name.replace(/"/g,'') : ''}" data-tr="${r.name ? 1 : 0}">${rawName}</div>`;
     const priceHtml = (r.price_tag === 'FREE' || r.price === 0)
       ? '<span class="price free">' + t('free_price') + '</span>'
       : (r.price_tag === '未標價' ? '<span class="price">' + t('untagged') + '</span>'
@@ -447,16 +473,19 @@ function renderPage() {
     const locText = r.city || (r.location && r.location.length <= 12 ? r.location : '');
     const loc = locText ? `<span class="tag region">${locText}</span>` : '';
     const url = r.url || '#';
-    return `<div class="item">
+    return `<div class="item" data-name="${encodeURIComponent(r.name || '')}">
       <span class="logo ${platClass}">${r.source||''}</span>
       <div class="info">
-        <div class="name">${name}</div>
+        ${displayName}
         <div class="meta">${cond}${loc}</div>
       </div>
       ${priceHtml}
       <a class="goto" href="${url}" target="_blank" rel="noopener">${t('view_original')}</a>
     </div>`;
   }).join('');
+
+  // 非繁中：非同步把商品名翻譯成目標語言
+  if (needTranslate) translateNames();
 
   renderPager(totalPages);
   window.scrollTo({ top: 0, behavior: 'smooth' });

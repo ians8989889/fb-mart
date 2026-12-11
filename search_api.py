@@ -286,6 +286,83 @@ def fb_search(keyword):
     return out
 
 
+# ===== Gemini 翻譯（商品標題多語系，用 Gemini API 免費/Pro 額度）=====
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+TRANSLATE_CACHE_FILE = os.environ.get("TRANSLATE_CACHE", "/root/fb-mart/translate_cache.json")
+_translate_cache = None
+
+
+def _load_translate_cache():
+    global _translate_cache
+    if _translate_cache is None:
+        try:
+            with open(TRANSLATE_CACHE_FILE, "r", encoding="utf-8") as f:
+                _translate_cache = json.load(f)
+        except Exception:
+            _translate_cache = {}
+    return _translate_cache
+
+
+def _save_translate_cache():
+    try:
+        with open(TRANSLATE_CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(_translate_cache, f, ensure_ascii=False)
+    except Exception:
+        pass
+
+
+# 目標語言對應 Gemini 語言代碼
+LANG_MAP = {"vi": "Vietnamese", "id": "Indonesian"}
+
+
+def translate_text(text, target_lang):
+    """把中文商品標題翻成目標語言（vi/id）。有快取；失敗回原文。"""
+    if not text or not GEMINI_API_KEY:
+        return text
+    lang_name = LANG_MAP.get(target_lang)
+    if not lang_name:
+        return text
+    cache = _load_translate_cache()
+    cache_key = f"{target_lang}:{text}"
+    if cache_key in cache:
+        return cache[cache_key]
+
+    ok, out = _call_gemini(text, lang_name)
+    if not ok:
+        return text
+    cache[cache_key] = out
+    if len(cache) > 20000:  # 上限 2 萬筆，避免快取檔無限膨脹
+        cache.pop(next(iter(cache)))
+    _save_translate_cache()
+    return out
+
+
+def _call_gemini(text, lang_name):
+    """呼叫 Gemini API 翻譯單一標題。回 (成功, 譯文)。"""
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}"
+           f":generateContent?key={GEMINI_API_KEY}")
+    prompt = (
+        f"Translate the following Chinese second-hand product title into {lang_name}. "
+        f"Return ONLY the translation, no explanation, no quotes. "
+        f"If it's a brand/spec/model (like DDR4, RTX4080, iPhone), keep it untranslated.\n\n"
+        f"Title: {text}"
+    )
+    payload = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0, "maxOutputTokens": 200},
+    }).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+    try:
+        resp = urllib.request.urlopen(req, timeout=10)
+        data = json.loads(resp.read().decode("utf-8"))
+        out = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        out = out.strip('"').strip("'").strip()
+        return (bool(out), out if out else text)
+    except Exception:
+        return (False, text)
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(200)
@@ -317,6 +394,20 @@ class Handler(BaseHTTPRequestHandler):
             results = sanitize_results(results)
             body = json.dumps({"query": q, "count": len(results), "results": results},
                               ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if parsed.path == "/translate":
+            params = urllib.parse.parse_qs(parsed.query)
+            text = params.get("text", [""])[0].strip()
+            lang = params.get("lang", ["vi"])[0]
+            out = translate_text(text, lang) if text else ""
+            body = json.dumps({"translated": out}, ensure_ascii=False).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Access-Control-Allow-Origin", "*")
