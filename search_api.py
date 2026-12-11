@@ -305,7 +305,7 @@ class Handler(BaseHTTPRequestHandler):
                 tasks = [fb_search, ptt_search, carousell_search, ruten_search, feebee_search]
                 with ThreadPoolExecutor(max_workers=5) as ex:
                     futs = {ex.submit(fn, q): fn for fn in tasks}
-                    for fut in as_completed(futs, timeout=10):
+                    for fut in as_completed(futs, timeout=20):
                         try:
                             results.extend(fut.result())
                         except Exception:
