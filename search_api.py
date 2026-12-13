@@ -107,6 +107,41 @@ def carousell_search(keyword):
     return results
 
 
+def feebee_search(keyword):
+    """飛比價格（實驗用：全新品來源。比價聚合站，抓大型電商全新品，偶爾混二手）"""
+    results = []
+    try:
+        url = "https://feebee.com.tw/s/" + urllib.parse.quote(keyword) + "/"
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/158.0 Safari/537.36",
+            "Accept-Language": "zh-TW,zh;q=0.9",
+        })
+        html = urllib.request.urlopen(req, timeout=EXT_TIMEOUT).read().decode("utf-8", errors="ignore")
+        # 名稱＋價格分開抓（飛比 DOM：item-name / item-price）
+        name_pat = re.compile(r'data-qa-id="item-name"[^>]*>\s*([^<]+?)\s*<')
+        price_pat = re.compile(r'aria-label="NT\$(?:NT\$\s*)?([\d,]+)"')
+        names = name_pat.findall(html)
+        prices = price_pat.findall(html)
+        for i in range(min(len(names), len(prices))):
+            name = names[i].strip()
+            try:
+                price = int(prices[i].replace(",", ""))
+            except ValueError:
+                price = None
+            # 飛比無品相欄位，一律標「全新」（實驗定位；標題含「二手/中古」的例外標二手）
+            cond = "二手" if any(k in name for k in ("二手", "中古", "整新", "開箱")) else "全新"
+            results.append({
+                "platform": "feebee", "source": "飛比價格",
+                "name": name, "price": price, "price_tag": "NT$",
+                "condition": cond, "location": None, "city": None,
+                "url": "https://feebee.com.tw/s/" + urllib.parse.quote(name) + "/",
+                "crawled_at": now_ms(),
+            })
+    except Exception:
+        pass
+    return results
+
+
 def ruten_search(keyword):
     """露天拍賣（純 urllib，rtapi 半公開 JSON 端點，免登入）"""
     results = []
@@ -367,16 +402,22 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/search":
             q = urllib.parse.parse_qs(parsed.query).get("q", [""])[0].strip()
+            # 實驗參數：new=1 才納入飛比（全新品來源）；正式搜尋維持純二手
+            include_new = urllib.parse.parse_qs(parsed.query).get("new", ["0"])[0] == "1"
             results = []
             if q:
-                # 先查快取：同關鍵字短時間內直接回，不重爬四站（爆流量止血）
-                cached = get_search_cache(q)
+                # 先查快取：同關鍵字短時間內直接回，不重爬（爆流量止血）
+                # 注意：new 參數要併入快取 key，避免全新/二手結果互相污染
+                cache_key = q + ("|new" if include_new else "")
+                cached = get_search_cache(cache_key)
                 if cached is not None:
                     results = cached
                 else:
-                    # 並行爬四站（飛比已移除：比價站抓大型電商新品、無法區分品相，偏離二手定位）
+                    # 並行爬四站；實驗模式（new=1）額外加飛比（全新品來源）
                     tasks = [fb_search, ptt_search, carousell_search, ruten_search]
-                    with ThreadPoolExecutor(max_workers=4) as ex:
+                    if include_new:
+                        tasks.append(feebee_search)
+                    with ThreadPoolExecutor(max_workers=5 if include_new else 4) as ex:
                         futs = {ex.submit(fn, q): fn.__name__ for fn in tasks}
                         # 每個來源獨立 wait（各自 timeout），慢站不拖累快站、不丟掉已完成的結果
                         import concurrent.futures as _cf
@@ -388,7 +429,7 @@ class Handler(BaseHTTPRequestHandler):
                             except Exception:
                                 pass
                     results = sanitize_results(results)
-                    set_search_cache(q, results)
+                    set_search_cache(cache_key, results)
             body = json.dumps({"query": q, "count": len(results), "results": results},
                               ensure_ascii=False).encode("utf-8")
             self.send_response(200)
