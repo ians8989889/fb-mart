@@ -85,18 +85,26 @@ COND_USED_KEYS = ("二手", "中古", "整新", "用過", "已使用", "舊品",
 
 
 def tag_condition(r):
-    """統一回傳「全新/二手/未知」。"""
+    """統一回傳「全新/二手/未知」。
+
+    優先序（依可信度）：
+    1. 標題含「二手/中古/整新」等強信號 → 二手（賣家自述二手，比平台欄位可信）
+    2. 平台已帶真實欄位（旋轉 condition、飛比）→ 採信
+    3. 標題含「全新/未拆」等 → 全新
+    4. 都抓不到 → 未知
+    """
     name = (r.get("name") or "") + " " + (r.get("description") or "")
-    # 1) 平台已有真實欄位（旋轉的 condition、飛比已標）
+    # 1) 「二手」強信號最優先，避免平台誤標全新、或「全新電池」這種局部描述誤判整機全新
+    if any(k in name for k in COND_USED_KEYS):
+        return "二手"
+    # 2) 平台已帶真實欄位（旋轉的 condition、飛比已標）
     existing = r.get("condition")
     if existing in ("全新", "二手"):
         return existing
-    # 2) 標題/描述關鍵字判斷（「二手/中古/整新/幾成新」＝二手優先，避免「全新未拆」誤判）
-    if any(k in name for k in COND_USED_KEYS):
-        return "二手"
+    # 3) 標題含「全新/未拆」等 → 全新
     if any(k in name for k in COND_NEW_KEYS):
         return "全新"
-    # 3) 抓不到 → 未知
+    # 4) 抓不到 → 未知
     return "未知"
 
 
