@@ -54,6 +54,20 @@ def llm_judge(title):
         return None  # 失敗回 None，不寫回
 
 
+def safe_update(conn, sql, params):
+    """寫入遇鎖重試（最多 5 次、間隔遞增）。回 True 成功。"""
+    for attempt in range(5):
+        try:
+            conn.execute(sql, params)
+            return True
+        except sqlite3.OperationalError as e:
+            if "locked" in str(e).lower() or "busy" in str(e).lower():
+                time.sleep(1 + attempt * 2)
+                continue
+            raise
+    return False
+
+
 def main():
     args = sys.argv[1:]
     dry_run = "--dry-run" in args
@@ -65,7 +79,7 @@ def main():
         print("[錯誤] 未設定 GEMINI_API_KEY 環境變數")
         sys.exit(1)
 
-    conn = sqlite3.connect(DB)
+    conn = sqlite3.connect(DB, timeout=30)
     conn.row_factory = sqlite3.Row
     # 確保 condition 欄位存在
     cols = [r[1] for r in conn.execute("PRAGMA table_info(items)").fetchall()]
@@ -93,7 +107,7 @@ def main():
         if kw is not None:
             kw_done += 1
             if not dry_run:
-                conn.execute("UPDATE items SET condition=? WHERE id=?", (kw, r["id"]))
+                safe_update(conn, "UPDATE items SET condition=? WHERE id=?", (kw, r["id"]))
             continue
         # 關鍵字判不出 → 需要 LLM
         llm_needed += 1
@@ -105,9 +119,20 @@ def main():
             time.sleep(0.3)
             continue
         llm_ok += 1
-        conn.execute("UPDATE items SET condition=? WHERE id=?", (final, r["id"]))
+        safe_update(conn, "UPDATE items SET condition=? WHERE id=?", (final, r["id"]))
         if i % 50 == 0 and i > 0:
             print(f"  ... 已處理 {i}/{len(rows)}（LLM 成功 {llm_ok}）")
+        # 每 20 筆 commit 一次，釋放寫鎖、降 database locked 風險
+        if not dry_run and i % 20 == 0:
+            for _ in range(5):
+                try:
+                    conn.commit()
+                    break
+                except sqlite3.OperationalError as e:
+                    if "locked" in str(e).lower() or "busy" in str(e).lower():
+                        time.sleep(2)
+                        continue
+                    raise
 
     if not dry_run:
         conn.commit()
