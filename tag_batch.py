@@ -81,36 +81,40 @@ def main():
     print(f"待精判 {len(rows)} 筆（模型={GEMINI_TAG_MODEL}）")
 
     total_tok = 0
-    llm_calls = 0
-    done = 0
+    llm_needed = 0   # 需要 LLM 判斷的筆數
+    kw_done = 0      # 關鍵字直接判斷的筆數
+    llm_ok = 0       # LLM 成功判斷的筆數
     for i, r in enumerate(rows):
         title = r["title"] or ""
         if not title:
             continue
         # 關鍵字強信號優先（省 LLM 呼叫）
         kw = kw_judge(title)
-        if kw == "二手":
-            final = "二手"
-        elif kw == "全新":
-            final = "全新"
-        else:
-            llm_calls += 1
-            final = llm_judge(title)
-            if final is None:
-                print(f"  [{i}] LLM 失敗，跳過: {title[:30]}")
-                time.sleep(0.3)
-                continue
-        if not dry_run:
-            conn.execute("UPDATE items SET condition=? WHERE id=?", (final, r["id"]))
-        done += 1
+        if kw is not None:
+            kw_done += 1
+            if not dry_run:
+                conn.execute("UPDATE items SET condition=? WHERE id=?", (kw, r["id"]))
+            continue
+        # 關鍵字判不出 → 需要 LLM
+        llm_needed += 1
+        if dry_run:
+            continue  # dry-run 不呼叫 LLM
+        final = llm_judge(title)
+        if final is None:
+            print(f"  [{i}] LLM 失敗，跳過: {title[:30]}")
+            time.sleep(0.3)
+            continue
+        llm_ok += 1
+        conn.execute("UPDATE items SET condition=? WHERE id=?", (final, r["id"]))
         if i % 50 == 0 and i > 0:
-            print(f"  ... 已處理 {i}/{len(rows)}（LLM 呼叫 {llm_calls} 次）")
+            print(f"  ... 已處理 {i}/{len(rows)}（LLM 成功 {llm_ok}）")
 
     if not dry_run:
         conn.commit()
-    print(f"\n完成：精判 {done} 筆（其中 LLM 呼叫 {llm_calls} 次，其餘為關鍵字強信號直判）")
     if dry_run:
-        print("[dry-run] 未寫入 DB")
+        print(f"\n[dry-run] 待精判共 {len(rows)} 筆：關鍵字可直接判斷 {kw_done} 筆、需 LLM {llm_needed} 筆")
+    else:
+        print(f"\n完成：關鍵字直判 {kw_done} 筆、LLM 精判成功 {llm_ok} 筆（需 LLM 共 {llm_needed} 筆）")
 
     # 統計最終分布
     dist = conn.execute(
