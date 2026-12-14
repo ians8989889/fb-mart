@@ -88,18 +88,18 @@ def tag_condition(r):
     """統一回傳「全新/二手/未知」。
 
     優先序（依可信度）：
-    1. 標題含「二手/中古/整新」等強信號 → 二手（賣家自述二手，比平台欄位可信）
-    2. 平台已帶真實欄位（旋轉 condition、飛比）→ 採信
+    1. 標題含「二手/中古/整新」等強信號 → 二手（賣家自述二手，最可信）
+    2. DB 已 LLM 精判值（condition ∈ 全新/二手/未知）→ 採信（LLM 精判比關鍵字可信；「未知」也是結論，不再猜）
     3. 標題含「全新/未拆」等 → 全新
     4. 都抓不到 → 未知
     """
     name = (r.get("name") or "") + " " + (r.get("description") or "")
+    existing = r.get("condition")
     # 1) 「二手」強信號最優先，避免平台誤標全新、或「全新電池」這種局部描述誤判整機全新
     if any(k in name for k in COND_USED_KEYS):
         return "二手"
-    # 2) 平台已帶真實欄位（旋轉的 condition、飛比已標）
-    existing = r.get("condition")
-    if existing in ("全新", "二手"):
+    # 2) 已有經過精判的 tag（LLM 寫入 DB 的「全新/二手/未知」）→ 直接採信
+    if existing in ("全新", "二手", "未知"):
         return existing
     # 3) 標題含「全新/未拆」等 → 全新
     if any(k in name for k in COND_NEW_KEYS):
@@ -313,9 +313,11 @@ def fb_search(keyword):
         loc = r["location"]
         # platform 依 group_id 區分：Marketplace vs 社團（前端各自上色）
         plat = "marketplace" if r["group_id"] == "marketplace" else "facebook"
+        # condition：優先讀 DB 的 LLM 精判值；沒有才留空，交給 sanitize 的 tag_condition 關鍵字判斷
+        db_cond = r["condition"] if "condition" in r.keys() else None
         out.append({
             "platform": plat, "source": r["group_name"],
-            "name": r["title"], "condition": "賣",
+            "name": r["title"], "condition": db_cond,
             "location": loc, "price": r["price"],
             "price_tag": r["price_tag"] or ("面議" if r["price"] is None else "NT$"),
             "url": r["url"],

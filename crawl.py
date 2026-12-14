@@ -42,9 +42,15 @@ def init_db():
             location TEXT, region TEXT,
             category TEXT,
             posted TEXT, url TEXT, crawled_at TEXT,
+            condition TEXT,
             UNIQUE(group_id, title, price)
         )
     """)
+    # 舊 DB 缺 condition 欄位 → 補加（LLM 精判新舊 tag 用）
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(items)").fetchall()]
+    if "condition" not in cols:
+        conn.execute("ALTER TABLE items ADD COLUMN condition TEXT")
+        conn.commit()
     return conn
 
 
