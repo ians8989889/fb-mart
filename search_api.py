@@ -76,13 +76,40 @@ def sanitize_text(s):
     return s
 
 
+# —— 統一新舊 tag 判斷（所有來源撈回後，統一在此覆寫 condition）——
+# 優先序：平台已有真實欄位(旋轉/飛比帶的) > 標題關鍵字判斷 > 未知
+COND_NEW_KEYS = ("全新", "未拆", "未使用", "原裝", "新品", "開箱未用", "僅拆封", "未落地", "全新未")
+COND_USED_KEYS = ("二手", "中古", "整新", "用過", "已使用", "舊品", "翻新",
+                  "九成新", "八成新", "七成新", "六成新", "五成新", "幾成新",
+                  "九成", "八成", "七成", "六成", "五成", "展示機", "福利品")
+
+
+def tag_condition(r):
+    """統一回傳「全新/二手/未知」。"""
+    name = (r.get("name") or "") + " " + (r.get("description") or "")
+    # 1) 平台已有真實欄位（旋轉的 condition、飛比已標）
+    existing = r.get("condition")
+    if existing in ("全新", "二手"):
+        return existing
+    # 2) 標題/描述關鍵字判斷（「二手/中古/整新/幾成新」＝二手優先，避免「全新未拆」誤判）
+    if any(k in name for k in COND_USED_KEYS):
+        return "二手"
+    if any(k in name for k in COND_NEW_KEYS):
+        return "全新"
+    # 3) 抓不到 → 未知
+    return "未知"
+
+
+
 def sanitize_results(results):
-    """統一過濾所有結果的 name/location 欄位中的個資。"""
+    """統一過濾所有結果的 name/location 欄位中的個資，並覆寫統一的新舊 tag。"""
     for r in results:
         if "name" in r:
             r["name"] = sanitize_text(r["name"])
         if "location" in r:
             r["location"] = sanitize_text(r["location"])
+        # 統一新舊 tag：所有來源撈回後，在此統一判斷「全新/二手/未知」並覆寫 condition
+        r["condition"] = tag_condition(r)
     return results
 
 
